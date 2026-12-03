@@ -1,49 +1,35 @@
 import React from 'react';
-import { useNavigate } from 'react-router-dom';
-import Button from "../components/ui/Button";
-import Icon from "../components/AppIcon";
+import { Link, useNavigate } from 'react-router-dom';
+import Header from '../components/ui/Header';
+import Icon from '../components/AppIcon';
 
 const NotFound = () => {
   const navigate = useNavigate();
 
-  const handleGoHome = () => {
-    navigate('/');
-  };
-
   return (
-    <div className="min-h-screen flex flex-col items-center justify-center bg-background p-4">
-      <div className="text-center max-w-md">
-        <div className="flex justify-center mb-6">
-          <div className="relative">
-            <h1 className="text-9xl font-bold text-primary opacity-20">404</h1>
+    <div className="min-h-screen bg-ground bg-page-top bg-no-repeat [background-size:100%_360px] text-ink">
+      <Header />
+      <main className="max-w-xl mx-auto px-4 sm:px-6 pt-10 md:pt-16 pb-16">
+        <div className="rounded-card bg-surface border border-line shadow-card px-6 py-10 sm:px-10 text-center">
+          <p className="text-sm font-medium text-ink-3">Error 404</p>
+          <h1 className="mt-2 text-[28px] sm:text-3xl tracking-[-0.02em]">This page isn&apos;t here</h1>
+          <p className="mt-3 text-ink-2">The link may be old, or the address may have a typo.</p>
+          <div className="mt-7 flex flex-col sm:flex-row gap-3 justify-center">
+            <Link to="/food-search-results" className="h-11 px-5 gap-2 rounded-full bg-accent text-on-accent text-sm font-medium hover:opacity-90">
+              <Icon name="Compass" size={16} aria-hidden="true" />
+              Explore dishes
+            </Link>
+            <button
+              type="button"
+              onClick={() => navigate(-1)}
+              className="h-11 px-5 gap-2 rounded-full border border-line text-sm font-medium hover:border-line-2"
+            >
+              <Icon name="ArrowLeft" size={16} aria-hidden="true" />
+              Go back
+            </button>
           </div>
         </div>
-
-        <h2 className="text-2xl font-medium text-onBackground mb-2">Page Not Found</h2>
-        <p className="text-onBackground/70 mb-8">
-          The page you're looking for doesn't exist. Let's get you back!
-        </p>
-
-        <div className="flex flex-col sm:flex-row gap-4 justify-center">
-          <Button
-            variant="primary"
-            icon={<Icon name="ArrowLeft" />}
-            iconPosition="left"
-            onClick={() => window.history?.back()}
-          >
-            Go Back
-          </Button>
-
-          <Button
-            variant="outline"
-            icon={<Icon name="Home" />}
-            iconPosition="left"
-            onClick={handleGoHome}
-          >
-            Back to Home
-          </Button>
-        </div>
-      </div>
+      </main>
     </div>
   );
 };

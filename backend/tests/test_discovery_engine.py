@@ -600,7 +600,7 @@ def test_candidate_from_record_reads_legacy_data_only():
 def test_fixed_texts():
     assert E.FIXED_TEXTS == {
         "outcome.no_verified_alternatives": (
-            "NutriSwap can't currently verify any alternative that meets your allergen "
+            "Pakaram can't currently verify any alternative that meets your allergen "
             "restrictions, because its ingredient and cross-contact data is incomplete. "
             "No alternatives are shown rather than unverified ones."
         ),

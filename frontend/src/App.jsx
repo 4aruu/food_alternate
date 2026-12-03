@@ -8,8 +8,7 @@ import FoodComparisonTool from './pages/food-comparison-tool';
 import NutritionExplorerModal from './pages/nutrition-explorer-modal';
 import NotFound from './pages/NotFound';
 
-//  1. IMPORT YOUR NEW DASHBOARD COMPONENT
-import UserDashboard from './pages/user-dashboard';
+import SavedPage from './pages/user-dashboard';
 import UserRegistration from './pages/user-registration';
 
 // Import Components
@@ -44,8 +43,9 @@ const App = () => {
             {/* 4. The Nutrition Detail Modal */}
             <Route path="/nutrition-explorer-modal" element={withBackend(<NutritionExplorerModal />)} />
 
-            {/*  5. THE DASHBOARD ROUTE */}
-            <Route path="/dashboard" element={<UserDashboard />} />
+            {/* 5. Saved dishes and recently opened (this browser only) */}
+            <Route path="/saved" element={<SavedPage />} />
+            <Route path="/dashboard" element={<Navigate to="/saved" replace />} />
 
             {/* 6. Set up preferences (no account; nothing persisted) */}
             <Route path="/user-registration" element={<UserRegistration />} />

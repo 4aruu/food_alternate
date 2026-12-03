@@ -80,14 +80,11 @@ The allergen, nutrition and sustainability data is incomplete and not medically 
 | Layer | Technology |
 |---|---|
 | Framework | [React 18](https://react.dev/) + [Vite 5](https://vitejs.dev/) |
-| State Management | [Redux Toolkit](https://redux-toolkit.js.org/) |
+| State | React context (allergen profile, in memory) + small `useSyncExternalStore` stores (theme, saved dishes) |
 | Routing | [React Router DOM v6](https://reactrouter.com/) |
-| Styling | [Tailwind CSS v3](https://tailwindcss.com/) |
-| Animations | [Framer Motion](https://www.framer-motion.com/) |
-| Charts | [Recharts](https://recharts.org/) + [D3.js](https://d3js.org/) |
-| HTTP Client | [Axios](https://axios-http.com/) |
-| Icons | [Lucide React](https://lucide.dev/) |
-| Forms | [React Hook Form](https://react-hook-form.com/) |
+| Styling | [Tailwind CSS v3](https://tailwindcss.com/), light and dark themes from CSS variables |
+| HTTP Client | Native `fetch` via `src/utils/api.js` |
+| Icons | [Lucide React](https://lucide.dev/), imported by name in `src/components/icons.js` |
 
 ### Infrastructure
 | Layer | Technology |

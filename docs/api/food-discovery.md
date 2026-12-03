@@ -107,7 +107,7 @@ Each text below is defined once in the backend and copied once in the frontend; 
 Fixed text `preparation_warning`:
 
 ```text
-Allergen exposure can depend on the ingredients used, sauces, coatings, shared equipment and the environment where food is prepared. NutriSwap cannot verify these details with its current data. Cooking or heating cannot be relied on to remove allergens. Check with whoever prepares the food, or read the label.
+Allergen exposure can depend on the ingredients used, sauces, coatings, shared equipment and the environment where food is prepared. Pakaram cannot verify these details with its current data. Cooking or heating cannot be relied on to remove allergens. Check with whoever prepares the food, or read the label.
 ```
 
 Fixed text `disclaimer`:
@@ -119,7 +119,7 @@ Exploratory filters for food discovery. Not medical advice and not validated for
 Fixed text `outcome.no_verified_alternatives`:
 
 ```text
-NutriSwap can't currently verify any alternative that meets your allergen restrictions, because its ingredient and cross-contact data is incomplete. No alternatives are shown rather than unverified ones.
+Pakaram can't currently verify any alternative that meets your allergen restrictions, because its ingredient and cross-contact data is incomplete. No alternatives are shown rather than unverified ones.
 ```
 
 Fixed text `outcome.no_matching_alternatives`:
@@ -149,7 +149,7 @@ Continue without allergen filtering
 Fixed text `none_confirmed_helper`:
 
 ```text
-NutriSwap will show alternatives without filtering them for allergens. Each food's allergen information is still shown, and it is incomplete.
+Pakaram will show alternatives without filtering them for allergens. Each food's allergen information is still shown, and it is incomplete.
 ```
 
 Fixed text `none_identified_label`:
@@ -173,7 +173,7 @@ Recorded as an ingredient or a possible ingredient: {labels}.
 Fixed text `uncertainty.allergen_ingredient_unverified`:
 
 ```text
-NutriSwap can't confirm whether this dish's ingredients include these allergens.
+Pakaram can't confirm whether this dish's ingredients include these allergens.
 ```
 
 Fixed text `uncertainty.allergen_cross_contact_flagged`:
@@ -185,7 +185,7 @@ Recorded as present or possible through contact during handling or preparation: 
 Fixed text `uncertainty.allergen_cross_contact_unverified`:
 
 ```text
-NutriSwap has no information on contact with these allergens during handling or preparation.
+Pakaram has no information on contact with these allergens during handling or preparation.
 ```
 
 Fixed text `uncertainty.nutrition_unstandardized`:
@@ -399,7 +399,7 @@ Schema: `AlternativesResponse`
   },
   "outcome": {
     "code": "no_verified_alternatives",
-    "text": "NutriSwap can't currently verify any alternative that meets your allergen restrictions, because its ingredient and cross-contact data is incomplete. No alternatives are shown rather than unverified ones."
+    "text": "Pakaram can't currently verify any alternative that meets your allergen restrictions, because its ingredient and cross-contact data is incomplete. No alternatives are shown rather than unverified ones."
   },
   "comparability": {"cross_food_nutrition_comparable": false, "reason": "unknown_and_inconsistent_measurement_basis"},
   "disclaimer": "Exploratory filters for food discovery. Not medical advice and not validated for any medical condition. Allergen information is incomplete and can depend on preparation; always check labels or ask the preparer."
@@ -477,9 +477,9 @@ Schema: `AlternativesResponse`
       ],
       "uncertainty": [
         {"code": "allergen_ingredient_flagged", "allergens": ["gluten"], "text": "Gluten may be an ingredient, based on keywords in the dish name or description. This is not confirmed by an ingredient list."},
-        {"code": "allergen_ingredient_unverified", "allergens": ["milk", "eggs", "peanuts", "tree_nuts", "fish", "shellfish", "soy", "wheat", "sesame", "sulfites"], "text": "NutriSwap can't confirm whether this dish's ingredients include these allergens."},
-        {"code": "allergen_cross_contact_unverified", "allergens": ["milk", "eggs", "peanuts", "tree_nuts", "fish", "shellfish", "soy", "wheat", "gluten", "sesame", "sulfites"], "text": "NutriSwap has no information on contact with these allergens during handling or preparation."},
-        {"code": "preparation_dependent", "text": "Allergen exposure can depend on the ingredients used, sauces, coatings, shared equipment and the environment where food is prepared. NutriSwap cannot verify these details with its current data. Cooking or heating cannot be relied on to remove allergens. Check with whoever prepares the food, or read the label."},
+        {"code": "allergen_ingredient_unverified", "allergens": ["milk", "eggs", "peanuts", "tree_nuts", "fish", "shellfish", "soy", "wheat", "sesame", "sulfites"], "text": "Pakaram can't confirm whether this dish's ingredients include these allergens."},
+        {"code": "allergen_cross_contact_unverified", "allergens": ["milk", "eggs", "peanuts", "tree_nuts", "fish", "shellfish", "soy", "wheat", "gluten", "sesame", "sulfites"], "text": "Pakaram has no information on contact with these allergens during handling or preparation."},
+        {"code": "preparation_dependent", "text": "Allergen exposure can depend on the ingredients used, sauces, coatings, shared equipment and the environment where food is prepared. Pakaram cannot verify these details with its current data. Cooking or heating cannot be relied on to remove allergens. Check with whoever prepares the food, or read the label."},
         {"code": "nutrition_unstandardized", "text": "Nutrition values were entered from source portions that differ between foods and have no recorded measurement basis; do not compare them as equivalent amounts."},
         {"code": "nutrition_incomplete", "fields": ["sodium"], "text": "Some nutrition values for this food are not available."}
       ]
@@ -636,7 +636,7 @@ Schema: `MetaAllergensResponse`
     "ingredient": ["legacy_seed_heuristic", "legacy_default_false", "legacy_null", "no_allergen_record", "not_tracked", "derived_from_wheat"],
     "cross_contact": ["no_source", "insufficient_preparation_evidence", "verified_preparation_source"]
   },
-  "preparation_warning": "Allergen exposure can depend on the ingredients used, sauces, coatings, shared equipment and the environment where food is prepared. NutriSwap cannot verify these details with its current data. Cooking or heating cannot be relied on to remove allergens. Check with whoever prepares the food, or read the label."
+  "preparation_warning": "Allergen exposure can depend on the ingredients used, sauces, coatings, shared equipment and the environment where food is prepared. Pakaram cannot verify these details with its current data. Cooking or heating cannot be relied on to remove allergens. Check with whoever prepares the food, or read the label."
 }
 ```
 

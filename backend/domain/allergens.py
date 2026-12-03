@@ -273,13 +273,13 @@ def build_status_map(
 # ── Fixed texts ──────────────────────────────────────────────
 PREPARATION_WARNING = (
     "Allergen exposure can depend on the ingredients used, sauces, coatings, shared "
-    "equipment and the environment where food is prepared. NutriSwap cannot verify "
+    "equipment and the environment where food is prepared. Pakaram cannot verify "
     "these details with its current data. Cooking or heating cannot be relied on to "
     "remove allergens. Check with whoever prepares the food, or read the label."
 )
 NONE_CONFIRMED_LABEL = "Continue without allergen filtering"
 NONE_CONFIRMED_HELPER = (
-    "NutriSwap will show alternatives without filtering them for allergens. Each "
+    "Pakaram will show alternatives without filtering them for allergens. Each "
     "food's allergen information is still shown, and it is incomplete."
 )
 NONE_IDENTIFIED_LABEL = "None identified in the available data"
@@ -291,14 +291,14 @@ INGREDIENT_FLAGGED_GENERIC_TEXT = (
     "Recorded as an ingredient or a possible ingredient: {labels}."
 )
 INGREDIENT_UNVERIFIED_TEXT = (
-    "NutriSwap can't confirm whether this dish's ingredients include these allergens."
+    "Pakaram can't confirm whether this dish's ingredients include these allergens."
 )
 CROSS_CONTACT_FLAGGED_TEXT = (
     "Recorded as present or possible through contact during handling or "
     "preparation: {labels}."
 )
 CROSS_CONTACT_UNVERIFIED_TEXT = (
-    "NutriSwap has no information on contact with these allergens during handling "
+    "Pakaram has no information on contact with these allergens during handling "
     "or preparation."
 )
 LEGACY_FLAG_LABEL = "Possible (keyword-based, not confirmed)"

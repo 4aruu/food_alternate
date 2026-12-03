@@ -242,12 +242,14 @@ Schema: `AlternativesResponse`
   },
   "outcome": {
     "code": "no_verified_alternatives",
-    "text": "NutriSwap can't currently verify any alternative that meets your allergen restrictions, because its ingredient and cross-contact data is incomplete. No alternatives are shown rather than unverified ones."
+    "text": "Pakaram can't currently verify any alternative that meets your allergen restrictions, because its ingredient and cross-contact data is incomplete. No alternatives are shown rather than unverified ones."
   },
   "comparability": {"cross_food_nutrition_comparable": false, "reason": "unknown_and_inconsistent_measurement_basis"},
   "disclaimer": "Exploratory filters for food discovery. Not medical advice and not validated for any medical condition. Allergen information is incomplete and can depend on preparation; always check labels or ask the preparer."
 }
 ```
+
+Amended 2026-11-29 (Pakaram rename PR): the product name in the fixed texts of this example was previously `NutriSwap`; see the amendments in §1.6 of Part 1.
 
 Checks: I1 2 + 50 = 52; I2 0 + 52 = 52; I3 0 = min(0, 10); I4 0 + 2 + 0 + 50 = 52 and 0 + 0 + 0 + 52 = 52; I5 50 and 52. Ranks 3 and 5 are non-zero, so the outcome is `no_verified_alternatives`.
 
@@ -322,9 +324,9 @@ Schema: `AlternativesResponse`
       ],
       "uncertainty": [
         {"code": "allergen_ingredient_flagged", "allergens": ["gluten"], "text": "Gluten may be an ingredient, based on keywords in the dish name or description. This is not confirmed by an ingredient list."},
-        {"code": "allergen_ingredient_unverified", "allergens": ["milk", "eggs", "peanuts", "tree_nuts", "fish", "shellfish", "soy", "wheat", "sesame", "sulfites"], "text": "NutriSwap can't confirm whether this dish's ingredients include these allergens."},
-        {"code": "allergen_cross_contact_unverified", "allergens": ["milk", "eggs", "peanuts", "tree_nuts", "fish", "shellfish", "soy", "wheat", "gluten", "sesame", "sulfites"], "text": "NutriSwap has no information on contact with these allergens during handling or preparation."},
-        {"code": "preparation_dependent", "text": "Allergen exposure can depend on the ingredients used, sauces, coatings, shared equipment and the environment where food is prepared. NutriSwap cannot verify these details with its current data. Cooking or heating cannot be relied on to remove allergens. Check with whoever prepares the food, or read the label."},
+        {"code": "allergen_ingredient_unverified", "allergens": ["milk", "eggs", "peanuts", "tree_nuts", "fish", "shellfish", "soy", "wheat", "sesame", "sulfites"], "text": "Pakaram can't confirm whether this dish's ingredients include these allergens."},
+        {"code": "allergen_cross_contact_unverified", "allergens": ["milk", "eggs", "peanuts", "tree_nuts", "fish", "shellfish", "soy", "wheat", "gluten", "sesame", "sulfites"], "text": "Pakaram has no information on contact with these allergens during handling or preparation."},
+        {"code": "preparation_dependent", "text": "Allergen exposure can depend on the ingredients used, sauces, coatings, shared equipment and the environment where food is prepared. Pakaram cannot verify these details with its current data. Cooking or heating cannot be relied on to remove allergens. Check with whoever prepares the food, or read the label."},
         {"code": "nutrition_unstandardized", "text": "Nutrition values were entered from source portions that differ between foods and have no recorded measurement basis; do not compare them as equivalent amounts."},
         {"code": "nutrition_incomplete", "fields": ["sodium"], "text": "Some nutrition values for this food are not available."}
       ]
@@ -352,6 +354,8 @@ Schema: `AlternativesResponse`
 ```
 
 Amended 2026-11-18 (copy-cleanup PR): the outcome text in this example was previously `3 alternatives found.`; see the amendment in §1.6 of Part 1.
+
+Amended 2026-11-29 (Pakaram rename PR): the product name in the fixed texts of this example was previously `NutriSwap`; see the amendments in §1.6 of Part 1.
 
 Checks: I1 1 + 48 = 49; I2 3 + 49 = 52; I3 1 = min(3, 1). The food has an allergen row, so wheat is `not_tracked` (rule 2 in §1.2) even though "wheat" is in the name: the legacy data has no wheat column.
 
@@ -494,9 +498,11 @@ Schema: `MetaAllergensResponse`
     "ingredient": ["legacy_seed_heuristic", "legacy_default_false", "legacy_null", "no_allergen_record", "not_tracked", "derived_from_wheat"],
     "cross_contact": ["no_source", "insufficient_preparation_evidence", "verified_preparation_source"]
   },
-  "preparation_warning": "Allergen exposure can depend on the ingredients used, sauces, coatings, shared equipment and the environment where food is prepared. NutriSwap cannot verify these details with its current data. Cooking or heating cannot be relied on to remove allergens. Check with whoever prepares the food, or read the label."
+  "preparation_warning": "Allergen exposure can depend on the ingredients used, sauces, coatings, shared equipment and the environment where food is prepared. Pakaram cannot verify these details with its current data. Cooking or heating cannot be relied on to remove allergens. Check with whoever prepares the food, or read the label."
 }
 ```
+
+Amended 2026-11-29 (Pakaram rename PR): the product name in the fixed texts of this example was previously `NutriSwap`; see the amendments in §1.6 of Part 1.
 
 #### `GET /foods/meta/health-goals`
 

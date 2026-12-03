@@ -168,12 +168,12 @@ test('legacy: negative flags produce no entry of their own', () => {
 test('fixed texts equal the blueprint', () => {
   assert.equal(
     C.PREPARATION_WARNING,
-    'Allergen exposure can depend on the ingredients used, sauces, coatings, shared equipment and the environment where food is prepared. NutriSwap cannot verify these details with its current data. Cooking or heating cannot be relied on to remove allergens. Check with whoever prepares the food, or read the label.',
+    'Allergen exposure can depend on the ingredients used, sauces, coatings, shared equipment and the environment where food is prepared. Pakaram cannot verify these details with its current data. Cooking or heating cannot be relied on to remove allergens. Check with whoever prepares the food, or read the label.',
   );
   assert.equal(C.NONE_CONFIRMED_LABEL, 'Continue without allergen filtering');
   assert.equal(
     C.NONE_CONFIRMED_HELPER,
-    "NutriSwap will show alternatives without filtering them for allergens. Each food's allergen information is still shown, and it is incomplete.",
+    "Pakaram will show alternatives without filtering them for allergens. Each food's allergen information is still shown, and it is incomplete.",
   );
   assert.equal(C.NONE_IDENTIFIED_LABEL, 'None identified in the available data');
   assert.equal(C.LEGACY_FLAG_LABEL, 'Possible (keyword-based, not confirmed)');
@@ -182,7 +182,7 @@ test('fixed texts equal the blueprint', () => {
     'Allergen information for this food is not verified. A missing flag does not mean the allergen is absent.',
   );
   assert.deepEqual({ ...C.OUTCOME_TEXTS }, {
-    no_verified_alternatives: "NutriSwap can't currently verify any alternative that meets your allergen restrictions, because its ingredient and cross-contact data is incomplete. No alternatives are shown rather than unverified ones.",
+    no_verified_alternatives: "Pakaram can't currently verify any alternative that meets your allergen restrictions, because its ingredient and cross-contact data is incomplete. No alternatives are shown rather than unverified ones.",
     no_matching_alternatives: "No alternatives in this food's category group match your selected exploratory filters.",
     no_candidates: "There are no other foods in this food's category group.",
     alternatives_found: 'Alternatives found: {n}.',

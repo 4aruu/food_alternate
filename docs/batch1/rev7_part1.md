@@ -125,10 +125,12 @@ Otherwise the status becomes `unknown` with provenance `insufficient_preparation
 
 Each text below is defined exactly once here. In the code, the allergen texts live in N2, the outcome, reason and nutrition texts in N6 and N3, and the frontend copies in N14 and N15. A test asserts that the backend constants, the metadata output and the frontend constants are identical. Placeholders in braces are filled as described under each template.
 
+Amended 2026-11-29 (Pakaram rename PR): the product name in this text was previously `NutriSwap`; no other word changed.
+
 Fixed text `preparation_warning`:
 
 ```text
-Allergen exposure can depend on the ingredients used, sauces, coatings, shared equipment and the environment where food is prepared. NutriSwap cannot verify these details with its current data. Cooking or heating cannot be relied on to remove allergens. Check with whoever prepares the food, or read the label.
+Allergen exposure can depend on the ingredients used, sauces, coatings, shared equipment and the environment where food is prepared. Pakaram cannot verify these details with its current data. Cooking or heating cannot be relied on to remove allergens. Check with whoever prepares the food, or read the label.
 ```
 
 Fixed text `disclaimer`:
@@ -137,10 +139,12 @@ Fixed text `disclaimer`:
 Exploratory filters for food discovery. Not medical advice and not validated for any medical condition. Allergen information is incomplete and can depend on preparation; always check labels or ask the preparer.
 ```
 
+Amended 2026-11-29 (Pakaram rename PR): the product name in this text was previously `NutriSwap`; no other word changed.
+
 Fixed text `outcome.no_verified_alternatives`:
 
 ```text
-NutriSwap can't currently verify any alternative that meets your allergen restrictions, because its ingredient and cross-contact data is incomplete. No alternatives are shown rather than unverified ones.
+Pakaram can't currently verify any alternative that meets your allergen restrictions, because its ingredient and cross-contact data is incomplete. No alternatives are shown rather than unverified ones.
 ```
 
 Fixed text `outcome.no_matching_alternatives`:
@@ -169,10 +173,12 @@ Fixed text `none_confirmed_label`:
 Continue without allergen filtering
 ```
 
+Amended 2026-11-29 (Pakaram rename PR): the product name in this text was previously `NutriSwap`; no other word changed.
+
 Fixed text `none_confirmed_helper`:
 
 ```text
-NutriSwap will show alternatives without filtering them for allergens. Each food's allergen information is still shown, and it is incomplete.
+Pakaram will show alternatives without filtering them for allergens. Each food's allergen information is still shown, and it is incomplete.
 ```
 
 Fixed text `none_identified_label`:
@@ -193,10 +199,12 @@ Fixed text `uncertainty.allergen_ingredient_flagged.generic` (used in every othe
 Recorded as an ingredient or a possible ingredient: {labels}.
 ```
 
+Amended 2026-11-29 (Pakaram rename PR): the product name in this text was previously `NutriSwap`; no other word changed.
+
 Fixed text `uncertainty.allergen_ingredient_unverified`:
 
 ```text
-NutriSwap can't confirm whether this dish's ingredients include these allergens.
+Pakaram can't confirm whether this dish's ingredients include these allergens.
 ```
 
 Fixed text `uncertainty.allergen_cross_contact_flagged` (new wording; no current data produces it):
@@ -205,10 +213,12 @@ Fixed text `uncertainty.allergen_cross_contact_flagged` (new wording; no current
 Recorded as present or possible through contact during handling or preparation: {labels}.
 ```
 
+Amended 2026-11-29 (Pakaram rename PR): the product name in this text was previously `NutriSwap`; no other word changed.
+
 Fixed text `uncertainty.allergen_cross_contact_unverified`:
 
 ```text
-NutriSwap has no information on contact with these allergens during handling or preparation.
+Pakaram has no information on contact with these allergens during handling or preparation.
 ```
 
 Fixed text `uncertainty.nutrition_unstandardized`:

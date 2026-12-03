@@ -324,7 +324,7 @@ def test_restriction_with_current_data_shows_nothing(client, breakfast):
     }
     assert data["outcome"] == {
         "code": "no_verified_alternatives",
-        "text": "NutriSwap can't currently verify any alternative that meets your allergen "
+        "text": "Pakaram can't currently verify any alternative that meets your allergen "
                 "restrictions, because its ingredient and cross-contact data is incomplete. "
                 "No alternatives are shown rather than unverified ones.",
     }

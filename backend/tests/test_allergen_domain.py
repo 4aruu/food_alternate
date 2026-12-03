@@ -388,12 +388,12 @@ def test_uncertainty_entries_for_a_keyword_flagged_food():
         {
             "code": "allergen_ingredient_unverified",
             "allergens": ["milk", "eggs", "peanuts", "tree_nuts", "fish", "shellfish", "soy", "wheat", "sesame", "sulfites"],
-            "text": "NutriSwap can't confirm whether this dish's ingredients include these allergens.",
+            "text": "Pakaram can't confirm whether this dish's ingredients include these allergens.",
         },
         {
             "code": "allergen_cross_contact_unverified",
             "allergens": list(CODES),
-            "text": "NutriSwap has no information on contact with these allergens during handling or preparation.",
+            "text": "Pakaram has no information on contact with these allergens during handling or preparation.",
         },
     ]
 
@@ -463,7 +463,7 @@ def test_fixed_text_keys():
 def test_none_confirmed_texts():
     assert A.NONE_CONFIRMED_LABEL == "Continue without allergen filtering"
     assert A.NONE_CONFIRMED_HELPER == (
-        "NutriSwap will show alternatives without filtering them for allergens. "
+        "Pakaram will show alternatives without filtering them for allergens. "
         "Each food's allergen information is still shown, and it is incomplete."
     )
     assert A.NONE_IDENTIFIED_LABEL == "None identified in the available data"
@@ -472,7 +472,7 @@ def test_none_confirmed_texts():
 def test_preparation_warning_text():
     assert A.PREPARATION_WARNING == (
         "Allergen exposure can depend on the ingredients used, sauces, coatings, "
-        "shared equipment and the environment where food is prepared. NutriSwap "
+        "shared equipment and the environment where food is prepared. Pakaram "
         "cannot verify these details with its current data. Cooking or heating "
         "cannot be relied on to remove allergens. Check with whoever prepares the "
         "food, or read the label."

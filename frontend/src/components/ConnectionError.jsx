@@ -1,82 +1,58 @@
 import React from 'react';
-import { motion } from 'framer-motion';
 import Icon from './AppIcon';
 
 /**
- * ConnectionError — full-section error state when the backend API fails.
+ * ConnectionError — shown when a request to the API fails.
  * Props:
  *   message   – optional custom message
  *   onRetry   – callback to retry the fetch
- *   compact   – if true, renders a smaller inline banner instead of full-page
+ *   compact   – if true, renders an inline banner instead of a full section
  */
 const ConnectionError = ({
-  message = "Unable to reach the server. It may be waking up from sleep.",
+  message = "Couldn't reach the server. It may be waking up.",
   onRetry,
   compact = false,
 }) => {
   if (compact) {
     return (
-      <motion.div
-        initial={{ opacity: 0, y: -10 }}
-        animate={{ opacity: 1, y: 0 }}
-        className="flex items-center gap-3 bg-red-500/10 border border-red-500/20 rounded-2xl px-5 py-4 mx-auto max-w-xl"
-      >
-        <div className="w-10 h-10 rounded-full bg-red-500/20 flex items-center justify-center flex-shrink-0">
-          <Icon name="WifiOff" size={18} className="text-red-400" />
-        </div>
-        <div className="flex-1 min-w-0">
-          <p className="text-sm text-gray-300 leading-snug">{message}</p>
-        </div>
+      <div role="alert" className="flex flex-wrap items-center gap-3 rounded-2xl border border-line bg-sand px-4 py-3">
+        <Icon name="WifiOff" size={18} className="flex-none text-ink-2" aria-hidden="true" />
+        <p className="flex-1 min-w-[12rem] text-sm text-ink">{message}</p>
         {onRetry && (
           <button
+            type="button"
             onClick={onRetry}
-            className="px-4 py-2 bg-white/10 hover:bg-white/15 border border-white/10 rounded-full text-xs font-medium text-white transition-all flex-shrink-0 flex items-center gap-1.5"
+            className="h-10 min-h-0 gap-1.5 px-4 rounded-full border border-line bg-surface text-sm font-medium text-ink hover:border-line-2"
           >
-            <Icon name="RefreshCw" size={12} />
-            Retry
+            <Icon name="RefreshCw" size={14} aria-hidden="true" />
+            Try again
           </button>
         )}
-      </motion.div>
+      </div>
     );
   }
 
   return (
-    <motion.div
-      initial={{ opacity: 0, scale: 0.95 }}
-      animate={{ opacity: 1, scale: 1 }}
-      transition={{ duration: 0.4 }}
-      className="text-center py-20 px-6"
-    >
+    <div role="alert" className="py-16 px-6 text-center">
       <div className="max-w-md mx-auto">
-        {/* Animated icon */}
-        <motion.div
-          animate={{ y: [0, -8, 0] }}
-          transition={{ duration: 3, repeat: Infinity, ease: "easeInOut" }}
-          className="mb-6 inline-flex"
-        >
-          <div className="w-20 h-20 rounded-full bg-gradient-to-br from-red-500/10 to-orange-500/10 border border-red-500/20 flex items-center justify-center">
-            <Icon name="WifiOff" size={32} className="text-red-400" />
-          </div>
-        </motion.div>
-
-        <h3 className="text-2xl font-bold text-white mb-2">Connection Lost</h3>
-        <p className="text-gray-400 mb-8 leading-relaxed">{message}</p>
-
+        <span className="inline-flex w-14 h-14 items-center justify-center rounded-full bg-sand text-ink-2">
+          <Icon name="WifiOff" size={26} aria-hidden="true" />
+        </span>
+        <h2 className="mt-5 text-xl">The server didn&apos;t answer</h2>
+        <p className="mt-2 text-ink-2">{message}</p>
         {onRetry && (
           <button
+            type="button"
             onClick={onRetry}
-            className="px-8 py-3 bg-gradient-to-r from-emerald-500 to-teal-500 text-black rounded-full font-bold text-sm hover:shadow-[0_0_30px_rgba(16,185,129,0.3)] transition-all hover:scale-105 active:scale-95 inline-flex items-center gap-2"
+            className="mt-6 h-11 gap-2 px-6 rounded-full bg-accent text-on-accent text-sm font-medium hover:opacity-90"
           >
-            <Icon name="RefreshCw" size={16} />
-            Try Again
+            <Icon name="RefreshCw" size={16} aria-hidden="true" />
+            Try again
           </button>
         )}
-
-        <p className="text-gray-600 text-xs mt-6">
-          Free servers may take 30–60 seconds to wake up after inactivity
-        </p>
+        <p className="mt-5 text-[13px] text-ink-3">A free server can take up to a minute to wake after a quiet spell.</p>
       </div>
-    </motion.div>
+    </div>
   );
 };
 
