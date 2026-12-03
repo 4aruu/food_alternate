@@ -37,7 +37,19 @@ jobs:
       - name: Run Application Container
         run: |
           docker run -d --name test-app -p 8080:80 my-app:test
-          sleep 10
+          # Wait until the app answers; if it never does, show why and stop,
+          # so ZAP doesn't run against nothing.
+          for i in $(seq 1 30); do
+            if curl -fsS -o /dev/null http://localhost:8080/; then
+              echo "App is up after ${i}s"
+              exit 0
+            fi
+            sleep 1
+          done
+          echo "App did not answer on http://localhost:8080 within 30s"
+          docker ps -a --filter name=test-app
+          docker logs test-app
+          exit 1
 
       # 5. OWASP ZAP: Dynamic Application Security Testing (DAST)
       - name: OWASP ZAP Baseline DAST Scan
@@ -52,5 +64,6 @@ jobs:
       - name: Stop App Container
         if: always()
         run: |
+          docker logs test-app || true
           docker stop test-app || true
           docker rm test-app || true
