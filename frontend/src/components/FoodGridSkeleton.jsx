@@ -1,57 +1,29 @@
 import React from 'react';
-import { motion } from 'framer-motion';
 
 /**
- * FoodCardSkeleton — animated loading placeholder for food cards.
- * Use in grid layouts while data is loading.
+ * FoodCardSkeleton — static loading placeholder shaped like a FoodCard
+ * (photo area, then two text lines). No shimmer.
  */
 const FoodCardSkeleton = () => (
-  <div className="relative h-80 rounded-3xl overflow-hidden border border-white/5 bg-[#1a1a1a]">
-    {/* Shimmer effect */}
-    <motion.div
-      className="absolute inset-0"
-      animate={{
-        background: [
-          'linear-gradient(90deg, transparent 0%, rgba(255,255,255,0.03) 50%, transparent 100%)',
-          'linear-gradient(90deg, transparent 0%, rgba(255,255,255,0.03) 50%, transparent 100%)',
-        ],
-        backgroundPosition: ['-200% 0', '200% 0'],
-      }}
-      transition={{ duration: 1.5, repeat: Infinity, ease: 'linear' }}
-      style={{ backgroundSize: '200% 100%' }}
-    />
-
-    {/* Score badge placeholder */}
-    <div className="absolute top-4 right-4 w-16 h-6 bg-white/5 rounded-full" />
-
-    {/* Bottom content placeholder */}
-    <div className="absolute bottom-0 left-0 right-0 p-6">
-      <div className="w-3/4 h-5 bg-white/5 rounded-lg mb-2" />
-      <div className="w-1/2 h-4 bg-white/5 rounded-lg mb-4" />
-      <div className="flex gap-4 border-t border-white/10 pt-4">
-        <div className="w-16 h-3 bg-white/5 rounded" />
-        <div className="w-16 h-3 bg-white/5 rounded" />
-      </div>
+  <div aria-hidden="true" className="rounded-card overflow-hidden border border-line bg-surface shadow-card">
+    <div className="aspect-[4/3] bg-sand" />
+    <div className="p-3 sm:p-4 space-y-2">
+      <div className="w-3/4 h-4 bg-sand rounded" />
+      <div className="w-1/2 h-3.5 bg-sand rounded" />
     </div>
   </div>
 );
 
 /**
- * FoodGridSkeleton — renders a grid of skeleton cards.
+ * FoodGridSkeleton — renders a grid of skeleton cards, laid out like the
+ * Explore grid.
  * Props:
  *   count – number of skeleton cards to show (default 6)
  */
 const FoodGridSkeleton = ({ count = 6 }) => (
-  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
+  <div role="status" aria-label="Loading dishes" className="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3 sm:gap-5">
     {[...Array(count)].map((_, i) => (
-      <motion.div
-        key={i}
-        initial={{ opacity: 0 }}
-        animate={{ opacity: 1 }}
-        transition={{ delay: i * 0.1, duration: 0.3 }}
-      >
-        <FoodCardSkeleton />
-      </motion.div>
+      <FoodCardSkeleton key={i} />
     ))}
   </div>
 );

@@ -21,7 +21,7 @@ export const API_BASE = import.meta.env?.VITE_API_BASE_URL || '/api';
  * single page load hit the API 2-4 times (and burned rate-limit quota
  * on the backend). This caches the in-flight/resolved promise at module
  * level so any number of components share ONE request per session.
- * The dataset is seeded/static, so session-lifetime caching is safe.
+ * The dataset is seeded/static, so caching it for the session is fine.
  * On failure the promise is dropped so the next caller can retry.
  */
 let foodsPromise = null;

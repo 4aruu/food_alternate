@@ -64,14 +64,14 @@ export const LEGACY_COLUMN_FANOUT = Object.freeze({
 // ── Fixed texts ───────────────────────────────────────────────
 export const PREPARATION_WARNING =
   'Allergen exposure can depend on the ingredients used, sauces, coatings, shared ' +
-  'equipment and the environment where food is prepared. NutriSwap cannot verify ' +
+  'equipment and the environment where food is prepared. Pakaram cannot verify ' +
   'these details with its current data. Cooking or heating cannot be relied on to ' +
   'remove allergens. Check with whoever prepares the food, or read the label.';
 
 export const NONE_CONFIRMED_LABEL = 'Continue without allergen filtering';
 
 export const NONE_CONFIRMED_HELPER =
-  'NutriSwap will show alternatives without filtering them for allergens. Each ' +
+  'Pakaram will show alternatives without filtering them for allergens. Each ' +
   "food's allergen information is still shown, and it is incomplete.";
 
 export const NONE_IDENTIFIED_LABEL = 'None identified in the available data';
@@ -85,7 +85,7 @@ export const LEGACY_UNVERIFIED_NOTICE =
 // Outcome texts of POST /foods/{id}/alternatives. `{n}` is eligible_total.
 export const OUTCOME_TEXTS = Object.freeze({
   no_verified_alternatives:
-    "NutriSwap can't currently verify any alternative that meets your allergen " +
+    "Pakaram can't currently verify any alternative that meets your allergen " +
     'restrictions, because its ingredient and cross-contact data is incomplete. ' +
     'No alternatives are shown rather than unverified ones.',
   no_matching_alternatives:

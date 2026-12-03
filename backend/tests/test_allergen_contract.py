@@ -65,6 +65,11 @@ UNRENDERED = (
     "pages/food-comparison-tool/components/RecommendationPanel.jsx",
     "pages/food-comparison-tool/components/FilterControls.jsx",
 )
+# Unrendered files that still exist. A deleted one can't be rendered, so the
+# source checks below read only the ones left on disk.
+UNRENDERED_PRESENT = tuple(path for path in UNRENDERED if (FRONTEND_SRC / path).exists())
+# Explore renders each dish through this shared card, which formats nutrients.
+FOOD_CARD = "components/FoodCard.jsx"
 
 
 def read(path: Path) -> str:
@@ -617,6 +622,13 @@ def test_no_rendered_component_says_safe_or_friendly():
         assert "No Major Allergens" not in source, path
 
 
+def test_no_rendered_file_says_safe_in_any_case():
+    # Extends criterion 58 to lowercase "safe" in every rendered file,
+    # comments included.
+    for path in sorted(RENDERED):
+        assert not re.search(r"\bsafe", frontend(path), re.IGNORECASE), path
+
+
 def test_modal_allergen_tab_follows_the_legacy_display_rule():
     source = frontend(M8)
     assert "label: 'Allergens'" in source
@@ -644,7 +656,7 @@ def test_batch_pages_import_none_of_the_unrendered_files():
 
 # ── Criteria 1, 2, 5, 56: one engine, on the server ──
 def test_no_client_side_engine_or_category_lists():
-    for path in RENDERED | set(UNRENDERED):
+    for path in RENDERED | set(UNRENDERED_PRESENT):
         source = frontend(path)
         assert "getSmartSwaps" not in source, path
         assert not re.search(r"CATEGORY_SWAP_GROUPS|MEAL_CATEGORIES|SIDE_CATEGORIES", source), path
@@ -668,7 +680,7 @@ def test_only_the_api_helper_builds_the_alternatives_request():
         assert not re.search(r"/alternatives", source), path
     # No query-string form of the alternatives request (a property read such as
     # `x?.alternatives?.map` is not a request).
-    for path in RENDERED | set(UNRENDERED):
+    for path in RENDERED | set(UNRENDERED_PRESENT):
         assert not re.search(r"/alternatives\?|alternatives\?(health|avoid|allergen)", frontend(path)), path
 
 
@@ -707,12 +719,14 @@ def test_pages_render_the_fixed_texts_from_the_constants():
 
 # ── Criterion 52: null is "Not available", never 0 ──
 def test_search_and_comparison_never_default_nutrition_to_zero():
-    for path in (M11, M12):
+    for path in (M11, M12, FOOD_CARD):
         source = frontend(path)
         assert not re.search(r"(\|\||\?\?)\s*0\b", source), path
         assert "getBestStyle" not in source and "bestVal" not in source, path
     assert "passesNutrientFilter(" in frontend(M11)
-    assert "formatFoodNutrient(" in frontend(M11)
+    # Explore shows nutrients through FoodCard, which formats them.
+    assert re.search(r"<FoodCard\b", frontend(M11))
+    assert "formatFoodNutrient(" in frontend(FOOD_CARD)
     assert "formatFoodNutrient(" in frontend(M12)
     assert FRONT_NUTRITION["NOT_AVAILABLE_LABEL"] == "Not available"
 

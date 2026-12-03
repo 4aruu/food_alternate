@@ -1,308 +1,160 @@
-import React, { useState } from 'react';
-import Button from '../../../components/ui/Button';
-import Input from '../../../components/ui/Input';
+import React from 'react';
 import Icon from '../../../components/AppIcon';
 import { useAllergenProfile } from '../../../context/AllergenProfileContext';
-import { NONE_CONFIRMED_HELPER, NONE_CONFIRMED_LABEL } from '../../../constants/allergens';
+import {
+  ALLERGEN_CODES,
+  ALLERGEN_LABELS,
+  NONE_CONFIRMED_HELPER,
+  NONE_CONFIRMED_LABEL,
+} from '../../../constants/allergens';
 import { FOCUS_RING, PRESSED_CHIP } from '../../../constants/chipStyles';
+import { APP_NAME } from '../../../constants/brand';
 
-// The selection is the visit's allergen profile (in memory only). Ids are the
-// canonical allergen codes.
-const AllergenProfileForm = ({ onNext = () => {}, onBack = () => {} }) => {
+// Icon and a short plain description for each allergen. `id` is the
+// canonical code (a contract test checks the set); labels and order come
+// from constants/allergens.js, so the list can't drift from the server's.
+const DETAILS = [
+  {
+    id: 'milk',
+    icon: 'Milk',
+    hint: 'Milk and milk products',
+  },
+  {
+    id: 'eggs',
+    icon: 'Egg',
+    hint: 'Eggs and egg products',
+  },
+  {
+    id: 'peanuts',
+    icon: 'Nut',
+    hint: 'Peanuts and peanut products',
+  },
+  {
+    id: 'tree_nuts',
+    icon: 'Nut',
+    hint: 'Cashews, almonds, walnuts and others',
+  },
+  {
+    id: 'fish',
+    icon: 'Fish',
+    hint: 'All fish',
+  },
+  {
+    id: 'shellfish',
+    icon: 'Shell',
+    hint: 'Prawns, crab, lobster and others',
+  },
+  {
+    id: 'soy',
+    icon: 'Bean',
+    hint: 'Soybeans and soy products',
+  },
+  {
+    id: 'wheat',
+    icon: 'Wheat',
+    hint: 'Wheat and wheat products',
+  },
+  {
+    id: 'gluten',
+    icon: 'Wheat',
+    hint: 'Gluten from wheat, barley or rye',
+  },
+  {
+    id: 'sesame',
+    icon: 'Sprout',
+    hint: 'Sesame seeds and sesame oil',
+  },
+  {
+    id: 'sulfites',
+    icon: 'FlaskConical',
+    hint: 'Preservatives in some dried and pickled foods',
+  },
+];
+const DETAIL_BY_CODE = new Map(DETAILS.map((detail) => [detail.id, detail]));
+
+// The selection is the visit's allergen profile (in memory only).
+const AllergenProfileForm = ({ onDone = () => {} }) => {
   const { profile, dispatch } = useAllergenProfile();
-  const selectedAllergens = profile.status === 'restrictions' ? profile.avoid : [];
-  const [searchQuery, setSearchQuery] = useState('');
-
-  const commonAllergens = [
-    {
-      id: 'peanuts',
-      name: 'Peanuts',
-      category: 'Nuts',
-      severity: 'high',
-      icon: 'Nut',
-      description: 'Peanuts and peanut products'
-    },
-    {
-      id: 'tree_nuts',
-      name: 'Tree Nuts',
-      category: 'Nuts',
-      severity: 'high',
-      icon: 'Nut',
-      description: 'Almonds, walnuts, cashews, etc.'
-    },
-    {
-      id: 'milk',
-      name: 'Milk/Dairy',
-      category: 'Dairy',
-      severity: 'medium',
-      icon: 'Milk',
-      description: 'Lactose and dairy proteins'
-    },
-    {
-      id: 'eggs',
-      name: 'Eggs',
-      category: 'Protein',
-      severity: 'medium',
-      icon: 'Egg',
-      description: 'Chicken eggs and egg products'
-    },
-    {
-      id: 'wheat',
-      name: 'Wheat',
-      category: 'Grains',
-      severity: 'medium',
-      icon: 'Wheat',
-      description: 'Wheat and wheat products'
-    },
-    {
-      id: 'gluten',
-      name: 'Gluten',
-      category: 'Grains',
-      severity: 'medium',
-      icon: 'Wheat',
-      description: 'Wheat, barley, rye gluten'
-    },
-    {
-      id: 'soy',
-      name: 'Soy',
-      category: 'Legumes',
-      severity: 'medium',
-      icon: 'Bean',
-      description: 'Soybeans and soy products'
-    },
-    {
-      id: 'fish',
-      name: 'Fish',
-      category: 'Seafood',
-      severity: 'high',
-      icon: 'Fish',
-      description: 'All fish species'
-    },
-    {
-      id: 'shellfish',
-      name: 'Shellfish',
-      category: 'Seafood',
-      severity: 'high',
-      icon: 'Shell',
-      description: 'Crabs, lobster, shrimp, etc.'
-    },
-    {
-      id: 'sesame',
-      name: 'Sesame',
-      category: 'Seeds',
-      severity: 'medium',
-      icon: 'Seed',
-      description: 'Sesame seeds and tahini'
-    },
-    {
-      id: 'sulfites',
-      name: 'Sulfites',
-      category: 'Additives',
-      severity: 'low',
-      icon: 'Beaker',
-      description: 'Preservatives in wine, dried fruits'
-    }
-  ];
-
-  const filteredAllergens = commonAllergens?.filter(allergen =>
-    allergen?.name?.toLowerCase()?.includes(searchQuery?.toLowerCase()) ||
-    allergen?.category?.toLowerCase()?.includes(searchQuery?.toLowerCase())
-  );
-
-  const handleAllergenToggle = (allergenId) => {
-    dispatch({ type: 'toggle', code: allergenId });
-  };
-
-  const getSeverityColor = (severity) => {
-    switch (severity) {
-      case 'high':
-        return 'text-error';
-      case 'medium':
-        return 'text-warning';
-      case 'low':
-        return 'text-success';
-      default:
-        return 'text-muted-foreground';
-    }
-  };
-
-  const getSeverityBadge = (severity) => {
-    switch (severity) {
-      case 'high':
-        return 'bg-error/20 text-error';
-      case 'medium':
-        return 'bg-warning/20 text-warning';
-      case 'low':
-        return 'bg-success/20 text-success';
-      default:
-        return 'bg-muted/20 text-muted-foreground';
-    }
-  };
+  const selected = profile.status === 'restrictions' ? profile.avoid : [];
+  const configured = profile.status !== 'unconfigured';
 
   const handleSubmit = (e) => {
-    e?.preventDefault();
-    onNext();
+    e.preventDefault();
+    if (configured) onDone();
   };
 
-  const groupedAllergens = filteredAllergens?.reduce((groups, allergen) => {
-    const category = allergen?.category;
-    if (!groups?.[category]) {
-      groups[category] = [];
-    }
-    groups?.[category]?.push(allergen);
-    return groups;
-  }, {});
-
   return (
-    <div className="space-y-6">
-      <div className="text-center mb-8">
-        <h2 className="text-2xl font-bold text-foreground mb-2">Allergen Profile</h2>
-        <p className="text-muted-foreground">
-          Choose the allergens to avoid when NutriSwap shows alternatives
+    <form onSubmit={handleSubmit} aria-describedby="allergen-form-note">
+      <fieldset>
+        <legend className="text-lg font-semibold">Allergens to avoid</legend>
+        <p className="mt-1 text-sm text-ink-2">
+          Choose every one that applies. {APP_NAME} lists an alternative only when its data shows these are absent.
         </p>
-      </div>
-      <form onSubmit={handleSubmit} className="space-y-6">
-        {/* Search Bar */}
-        <div className="relative">
-          <Input
-            type="text"
-            placeholder="Search allergens..."
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e?.target?.value)}
-            className="pl-10"
-          />
-          <Icon 
-            name="Search" 
-            size={18} 
-            className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground"
-          />
-        </div>
-
-        {/* Allergen Categories */}
-        <div className="space-y-6">
-          {Object.entries(groupedAllergens)?.map(([category, allergens]) => (
-            <div key={category} className="space-y-3">
-              <h3 className="text-lg font-semibold text-foreground flex items-center space-x-2">
-                <Icon name="Tag" size={18} className="text-accent" />
-                <span>{category}</span>
-              </h3>
-              
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                {allergens?.map((allergen) => {
-                  const isSelected = selectedAllergens?.includes(allergen?.id);
-                  
-                  // A toggle button like the modal's allergen chips. Children are spans
-                  // (a button holds phrasing content only) and turn black on the
-                  // selected fill, where the severity colours would be unreadable.
-                  return (
-                    <button
-                      key={allergen?.id}
-                      type="button"
-                      aria-pressed={isSelected}
-                      onClick={() => handleAllergenToggle(allergen?.id)}
-                      className={`group glass flex flex-col items-stretch justify-start w-full text-left rounded-xl p-4 border transition-all duration-300 border-glass-border hover:border-white/40 ${PRESSED_CHIP} aria-pressed:p-[14px] ${FOCUS_RING}`}
-                    >
-                      <span className="flex items-center justify-between mb-2">
-                        <span className="flex items-center space-x-2">
-                          <Icon
-                            name={allergen?.icon}
-                            size={18}
-                            className={`${getSeverityColor(allergen?.severity)} group-aria-pressed:text-black`}
-                          />
-                          <span className="font-semibold text-foreground group-aria-pressed:text-black">
-                            {allergen?.name}
-                          </span>
-                        </span>
-                        <span className={`px-2 py-1 rounded-full text-xs font-medium ${getSeverityBadge(allergen?.severity)} group-aria-pressed:bg-black/10 group-aria-pressed:text-black`}>
-                          {allergen?.severity}
-                        </span>
-                      </span>
-                      <span className="text-sm text-muted-foreground group-aria-pressed:text-black">
-                        {allergen?.description}
-                      </span>
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-          ))}
-        </div>
-
-        {selectedAllergens?.length > 0 && (
-          <div className="glass rounded-xl p-4 border border-glass-border">
-            <div className="flex items-center space-x-2 mb-3">
-              <Icon name="AlertTriangle" size={18} className="text-warning" />
-              <h4 className="font-semibold text-foreground">Selected Allergens</h4>
-            </div>
-            <div className="flex flex-wrap gap-2">
-              {selectedAllergens?.map((allergenId) => {
-                const allergen = commonAllergens?.find(a => a?.id === allergenId);
-                return (
-                  <span
-                    key={allergenId}
-                    className={`inline-flex items-center space-x-1 px-3 py-1 rounded-full text-sm font-medium ${
-                      getSeverityBadge(allergen?.severity)
-                    }`}
-                  >
-                    <Icon name={allergen?.icon} size={14} />
-                    <span>{allergen?.name}</span>
+        <ul className="mt-5 grid sm:grid-cols-2 gap-2.5">
+          {ALLERGEN_CODES.map((code) => {
+            const isSelected = selected.includes(code);
+            const detail = DETAIL_BY_CODE.get(code);
+            return (
+              <li key={code}>
+                <button
+                  type="button"
+                  aria-pressed={isSelected}
+                  onClick={() => dispatch({ type: 'toggle', code })}
+                  className={`group w-full justify-start gap-3 p-4 rounded-2xl border border-line bg-surface text-left hover:border-line-2 aria-pressed:p-[14px] ${PRESSED_CHIP} ${FOCUS_RING}`}
+                >
+                  <span className="inline-flex w-10 h-10 flex-none items-center justify-center rounded-full bg-sand text-ink-2 group-aria-pressed:bg-on-accent/15 group-aria-pressed:text-on-accent">
+                    <Icon name={detail.icon} size={20} aria-hidden="true" />
                   </span>
-                );
-              })}
-            </div>
-            <div className="mt-3 p-3 bg-warning/10 rounded-lg border border-warning/20">
-              <p className="text-sm text-warning flex items-start space-x-2">
-                <Icon name="Shield" size={16} className="mt-0.5 flex-shrink-0" />
-                <span>
-                  Alternatives are shown only when these allergens are verified absent. NutriSwap's allergen data is incomplete, so this can leave no alternatives.
-                </span>
-              </p>
-            </div>
-          </div>
-        )}
+                  <span className="flex-1 min-w-0">
+                    <span className="block font-medium">{ALLERGEN_LABELS[code]}</span>
+                    <span className="block text-[13px] text-ink-3 group-aria-pressed:text-on-accent">{detail.hint}</span>
+                  </span>
+                  <Icon
+                    name={isSelected ? 'CircleCheck' : 'Circle'}
+                    size={22}
+                    className="flex-none text-line-2 group-aria-pressed:text-on-accent"
+                    aria-hidden="true"
+                  />
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      </fieldset>
 
-        {/* The only way to choose no allergen filtering */}
-        <div className="glass rounded-xl p-4 border border-glass-border space-y-2">
-          <Button
-            type="button"
-            variant="outline"
-            aria-pressed={profile.status === 'none_confirmed'}
-            onClick={() => dispatch({ type: 'confirm_none' })}
-            className={`${PRESSED_CHIP} aria-pressed:px-[14px] ${FOCUS_RING}`}
-          >
-            {NONE_CONFIRMED_LABEL}
-          </Button>
-          <p className="text-sm text-muted-foreground">{NONE_CONFIRMED_HELPER}</p>
-        </div>
-
-        <div className="flex items-center justify-between pt-6">
-          <Button
-            type="button"
-            variant="ghost"
-            onClick={onBack}
-            iconName="ArrowLeft"
-            iconPosition="left"
-          >
-            Previous Step
-          </Button>
-
-          <Button
-            type="submit"
-            variant="default"
-            iconName="ArrowRight"
-            iconPosition="right"
-            className="min-w-32"
-          >
-            Continue
-          </Button>
-        </div>
-      </form>
-      <div className="text-center">
-        <p className="text-xs text-muted-foreground">
-          Your choice is kept only for this visit. It is not stored in your browser and is cleared when the page reloads.
-        </p>
+      <div className="mt-6 pt-5 border-t border-line">
+        <button
+          type="button"
+          aria-pressed={profile.status === 'none_confirmed'}
+          onClick={() => dispatch({ type: 'confirm_none' })}
+          className={`h-11 px-4 rounded-full border border-line bg-surface text-sm font-medium hover:border-line-2 aria-pressed:px-[14px] ${PRESSED_CHIP} ${FOCUS_RING}`}
+        >
+          {NONE_CONFIRMED_LABEL}
+        </button>
+        <p className="mt-2 text-sm text-ink-3">{NONE_CONFIRMED_HELPER}</p>
       </div>
-    </div>
+
+      {selected.length > 0 && (
+        <p className="mt-5 flex gap-2 rounded-2xl bg-sand p-3.5 text-sm text-ink-2">
+          <Icon name="ShieldCheck" size={16} className="mt-[2px] flex-none" aria-hidden="true" />
+          Allergen data is incomplete for many dishes, so avoiding {selected.length === 1 ? 'this' : 'these'} can leave few or no alternatives.
+        </p>
+      )}
+
+      <div className="mt-6 flex flex-col-reverse sm:flex-row sm:items-center sm:justify-between gap-3">
+        <p id="allergen-form-note" className="text-[13px] text-ink-3 max-w-[42ch]">
+          Kept for this visit only. Not stored in your browser; a reload clears it.
+        </p>
+        <button
+          type="submit"
+          disabled={!configured}
+          className="h-12 px-6 gap-2 rounded-full bg-accent text-on-accent text-sm font-medium hover:opacity-90 disabled:bg-sand disabled:text-ink-3 disabled:cursor-not-allowed disabled:hover:opacity-100"
+        >
+          Done
+          <Icon name="ArrowRight" size={16} aria-hidden="true" />
+        </button>
+      </div>
+    </form>
   );
 };
 

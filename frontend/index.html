@@ -3,22 +3,24 @@
 
 <head>
   <meta charset="utf-8" />
-  <title>NutriAI — Smart Food Alternatives Finder</title>
+  <title>Pakaram — find what can go in place of a dish you know</title>
 
   <!-- ── Viewport: critical for mobile, enables safe-area support ── -->
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
 
   <!-- ── PWA / Mobile App metadata ── -->
-  <meta name="theme-color" content="#000000" />
+  <!-- The hex values outside index.css: the "ground" token of each theme
+       (src/utils/theme.js THEME_COLORS keeps them in step). -->
+  <meta name="theme-color" content="#F7F5F2" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <meta name="apple-mobile-web-app-title" content="NutriAI" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="Pakaram" />
 
   <!-- ── SEO ── -->
-  <meta name="description" content="Discover sustainable, safe, and delicious food alternatives powered by AI. Kerala-focused nutrition intelligence." />
-  <meta property="og:title" content="NutriAI — Smart Food Alternatives Finder" />
-  <meta property="og:description" content="Discover sustainable, safe, and delicious food alternatives powered by AI." />
+  <meta name="description" content="Pakaram lists other dishes from the same food group, and says plainly when it can't confirm their allergens." />
+  <meta property="og:title" content="Pakaram — find what can go in place of a dish you know" />
+  <meta property="og:description" content="Pakaram lists other dishes from the same food group, and says plainly when it can't confirm their allergens." />
   <meta property="og:type" content="website" />
 
   <!-- ── Icons ── -->
@@ -26,10 +28,25 @@
   <link rel="apple-touch-icon" href="/nutriai.png" />
   <link rel="manifest" href="/manifest.json" />
 
+  <!-- ── Theme before first paint (same rule as src/utils/theme.js) ── -->
+  <script>
+    (function () {
+      var dark = false;
+      try {
+        var choice = localStorage.getItem('pakaram-theme');
+        dark = choice === 'dark' || (choice !== 'light' && window.matchMedia('(prefers-color-scheme: dark)').matches);
+      } catch (e) {}
+      var root = document.documentElement;
+      if (dark) root.classList.add('dark');
+      root.style.colorScheme = dark ? 'dark' : 'light';
+      document.querySelector('meta[name="theme-color"]').setAttribute('content', dark ? '#0E0F0E' : '#F7F5F2');
+    })();
+  </script>
+
   <!-- ── Google Fonts ── -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600&family=Manjari:wght@400&display=swap" rel="stylesheet" />
 </head>
 
 <body>

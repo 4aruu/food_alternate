@@ -1,7 +1,8 @@
 import React from 'react';
-import * as LucideIcons from 'lucide-react';
-import { HelpCircle } from 'lucide-react';
+import { FALLBACK_ICON, ICONS } from './icons';
 
+// <Icon name="Heart" />. Only names in components/icons.js render; any other
+// name shows a question-mark icon and warns in development.
 function Icon({
     name,
     size = 24,
@@ -10,10 +11,11 @@ function Icon({
     strokeWidth = 2,
     ...props
 }) {
-    const IconComponent = LucideIcons?.[name];
+    const IconComponent = ICONS[name];
 
     if (!IconComponent) {
-        return <HelpCircle size={size} color="gray" strokeWidth={strokeWidth} className={className} {...props} />;
+        if (import.meta.env?.DEV) console.warn(`Icon "${name}" is not in components/icons.js`);
+        return <FALLBACK_ICON size={size} color={color} strokeWidth={strokeWidth} className={className} {...props} />;
     }
 
     return <IconComponent

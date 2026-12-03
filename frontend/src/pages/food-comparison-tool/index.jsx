@@ -1,311 +1,284 @@
-import React, { useState, useEffect, useCallback } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
-import { useNavigate, useLocation } from 'react-router-dom';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
+import { Link, useLocation } from 'react-router-dom';
 import Header from '../../components/ui/Header';
 import Icon from '../../components/AppIcon';
+import Tag from '../../components/ui/Tag';
+import DishImage from '../../components/DishImage';
 import ConnectionError from '../../components/ConnectionError';
 
 import { getFoods } from '../../utils/api';
 import { formatFoodNutrient, formatNutrient } from '../../utils/nutrition';
 import { NUTRITION_BASIS_NOTICE } from '../../constants/nutritionFilters';
 
-const FoodComparisonTool = () => {
-    const navigate = useNavigate();
-    const location = useLocation();
+// Same cap as the compare tray on Explore.
+const COMPARE_MAX = 3;
 
-    const [allFoods, setAllFoods] = useState([]);
-    const [comparedFoods, setComparedFoods] = useState([]);
-    const [isModalOpen, setIsModalOpen] = useState(false);
-    const [searchTerm, setSearchTerm] = useState("");
-    const [hasError, setHasError] = useState(false);
+const NUTRIENTS = [
+  { label: 'Calories', key: 'calories', unit: ' kcal' },
+  { label: 'Protein', key: 'protein', unit: ' g' },
+  { label: 'Fat', key: 'fat', unit: ' g' },
+  { label: 'Carbohydrates', key: 'carbohydrates', unit: ' g' },
+  { label: 'Fiber', key: 'fiber', unit: ' g' },
+  { label: 'Sugar', key: 'sugar', unit: ' g' },
+  { label: 'Sodium', key: 'sodium', unit: ' mg' },
+];
 
-    // 1. Fetch Data (with error handling and retry)
-    const fetchFoods = useCallback(async () => {
-        setHasError(false);
-        try {
-            // Shared, deduplicated fetch (module-level cache)
-            const data = await getFoods();
-            setAllFoods(data);
-        } catch (err) {
-            console.error('Failed to load foods', err);
-            setHasError(true);
-        }
-    }, []);
+const SUSTAINABILITY = [
+  { label: 'Sustainability score', value: (food) => formatNutrient(food.sustainability_score, ' / 100') },
+  { label: 'CO₂ footprint', value: (food) => formatNutrient(food.sustainability?.carbon_footprint, ' kg') },
+];
 
-    useEffect(() => {
-        fetchFoods();
-    }, [fetchFoods]);
+// Native <dialog>: focus moves in, Escape closes, the page behind is inert.
+const AddDishDialog = ({ open, onClose, foods, onPick }) => {
+  const ref = useRef(null);
+  const [term, setTerm] = useState('');
 
-    // 2. Handle URL Params & State
-    useEffect(() => {
-        const params = new URLSearchParams(location.search);
-        const item1 = params.get('item1');
-        const item2 = params.get('item2');
-        const passedState = location.state?.foods;
+  useEffect(() => {
+    const dialog = ref.current;
+    if (!dialog) return;
+    if (open && !dialog.open) dialog.showModal?.();
+    if (!open && dialog.open) dialog.close();
+  }, [open]);
 
-        if (passedState && passedState.length > 0) {
-            setComparedFoods(passedState);
-        } else if ((item1 || item2) && allFoods.length > 0) {
-            const foods = [];
-            if (item1) {
-                const food = allFoods.find(f => f.name.toLowerCase() === item1.toLowerCase());
-                if (food) foods.push(food);
-            }
-            if (item2) {
-                const food = allFoods.find(f => f.name.toLowerCase() === item2.toLowerCase());
-                if (food) foods.push(food);
-            }
-            const uniqueFoods = [...new Map(foods.map(item => [item.id, item])).values()];
-            if (uniqueFoods.length > 0) setComparedFoods(uniqueFoods);
-        }
-    }, [location.search, location.state, allFoods]);
+  const close = () => {
+    setTerm('');
+    onClose();
+  };
 
-    const handleAddFood = (food) => {
-        if (comparedFoods.length < 4 && !comparedFoods.find(f => f.id === food.id)) {
-            setComparedFoods([...comparedFoods, food]);
-        }
-        setIsModalOpen(false);
-        setSearchTerm("");
-    };
+  const needle = term.trim().toLowerCase();
+  const matches = foods.filter((f) => f.name.toLowerCase().includes(needle));
 
-    const handleRemoveFood = (foodId) => {
-        setComparedFoods(comparedFoods.filter(f => f.id !== foodId));
-    };
-
-    return (
-        <div className="min-h-screen bg-black text-white font-sans selection:bg-emerald-500/30">
-            <Header onNavigate={(path) => navigate(path)} />
-
-            <main className="relative z-10 pt-24 px-4 sm:px-6 pb-20 max-w-7xl mx-auto">
-
-                {/* --- HEADER SECTION --- */}
-                <div className="flex flex-col sm:flex-row items-start sm:items-end justify-between mb-6 gap-3">
-                    <div>
-                        <h1 className="text-2xl sm:text-4xl font-bold mb-1 sm:mb-2">
-                            Comparison <span className="text-emerald-400">Lab</span>
-                        </h1>
-                        <p className="text-sm text-gray-400">Compare nutrition and sustainability.</p>
-                    </div>
-
-                    <div className="flex items-center gap-2">
-                        {comparedFoods.length > 0 && (
-                            <button
-                                onClick={() => setComparedFoods([])}
-                                className="px-4 py-2 rounded-full border border-white/20 text-xs sm:text-sm font-medium hover:bg-white/5 transition-all"
-                            >
-                                Clear
-                            </button>
-                        )}
-                        <button
-                            onClick={() => setIsModalOpen(true)}
-                            disabled={comparedFoods.length >= 4}
-                            className={`px-4 sm:px-6 py-2 rounded-full text-xs sm:text-sm font-bold flex items-center gap-2 transition-all ${comparedFoods.length >= 4
-                                ? 'bg-gray-800 text-gray-500 cursor-not-allowed'
-                                : 'bg-emerald-500 hover:bg-emerald-400 text-black shadow-[0_0_20px_rgba(16,185,129,0.2)]'
-                                }`}
-                        >
-                            <Icon name="Plus" size={16} /> Add Food
-                        </button>
-                    </div>
-                </div>
-
-                {/* --- Error Banner --- */}
-                {hasError && (
-                    <div className="mb-6">
-                        <ConnectionError
-                            compact
-                            message="Couldn't load foods. The server may be waking up."
-                            onRetry={fetchFoods}
-                        />
-                    </div>
-                )}
-
-                {/* --- COMPARISON MATRIX CONTAINER --- */}
-                {/* Mobile: swipe-to-scroll table; Desktop: full matrix */}
-                <div className="bg-[#0a0a0a] border border-white/10 rounded-2xl sm:rounded-3xl p-4 sm:p-8">
-                    {/* Scroll hint label (visible on small screens only) */}
-                    {comparedFoods.length > 0 && (
-                        <p className="text-xs text-gray-600 mb-3 sm:hidden text-center">← Swipe to compare →</p>
-                    )}
-
-                    <div className="overflow-x-auto scrollbar-hide">
-
-                    {/* 1. SELECTED ITEMS ROW */}
-                    <div className="grid grid-cols-[120px_repeat(4,minmax(120px,1fr))] gap-4 sm:gap-8 mb-8 sm:mb-12 min-w-[560px] sm:min-w-[800px]">
-                        <div className="flex items-center text-xs font-bold text-gray-500 uppercase tracking-widest">
-                            Selected
-                        </div>
-
-                        {[0, 1, 2, 3].map(i => {
-                            const food = comparedFoods[i];
-                            return (
-                                <div key={i} className="relative h-32 sm:h-40 rounded-xl sm:rounded-2xl bg-[#111] border border-white/5 flex items-center justify-center group overflow-hidden">
-                                    {food ? (
-                                        <>
-                                            <img src={food.image} alt={food.name} className="absolute inset-0 w-full h-full object-cover opacity-60 group-hover:opacity-40 transition-opacity" />
-                                            <div className="absolute inset-0 bg-gradient-to-t from-black/90 to-transparent" />
-
-                                            <button
-                                                onClick={() => handleRemoveFood(food.id)}
-                                                className="absolute top-1.5 right-1.5 p-1 bg-black/50 backdrop-blur-md rounded-full text-white/70 hover:text-red-400 hover:bg-black transition-all z-20"
-                                            >
-                                                <Icon name="X" size={12} />
-                                            </button>
-
-                                            <div className="absolute bottom-2 left-2 z-10">
-                                                <h3 className="font-bold text-sm leading-tight mb-1">{food.name}</h3>
-                                                <span className="text-[9px] font-bold text-gray-400 uppercase tracking-wider bg-white/10 px-1.5 py-0.5 rounded">
-                                                    {food.category}
-                                                </span>
-                                            </div>
-                                        </>
-                                    ) : (
-                                        <button
-                                            onClick={() => setIsModalOpen(true)}
-                                            className="flex flex-col items-center gap-1.5 text-gray-600 hover:text-emerald-500 transition-colors"
-                                        >
-                                            <div className="w-8 h-8 rounded-full border-2 border-dashed border-current flex items-center justify-center">
-                                                <Icon name="Plus" size={16} />
-                                            </div>
-                                            <span className="text-[10px] font-medium">Add</span>
-                                        </button>
-                                    )}
-                                </div>
-                            );
-                        })}
-                    </div>
-
-                    {/* 2. NUTRITION SECTION */}
-                    <div className="mb-8 sm:mb-10 min-w-[560px] sm:min-w-[800px]">
-                        <div className="flex items-center gap-2 text-emerald-400 font-bold text-xs sm:text-sm tracking-widest mb-4 sm:mb-6 uppercase">
-                            <Icon name="Activity" size={14} /> Nutrition
-                        </div>
-
-                        {/* Values from two or more foods are shown side by side */}
-                        {comparedFoods.length >= 2 && (
-                            <p className="mb-4 text-xs text-gray-400 normal-case">{NUTRITION_BASIS_NOTICE}</p>
-                        )}
-
-                        {[
-                            { label: 'Calories', key: 'calories', unit: ' kcal' },
-                            { label: 'Protein', key: 'protein', unit: 'g' },
-                            { label: 'Fats', key: 'fat', unit: 'g' },
-                            { label: 'Carbs', key: 'carbohydrates', unit: 'g' },
-                            { label: 'Sugar', key: 'sugar', unit: 'g' },
-                            { label: 'Sodium', key: 'sodium', unit: 'mg' },
-                        ].map(metric => (
-                            <div key={metric.key} className="grid grid-cols-[120px_repeat(4,minmax(120px,1fr))] gap-4 sm:gap-8 py-3 sm:py-5 border-b border-white/5 hover:bg-white/5 transition-colors">
-                                <div className="text-gray-400 font-medium text-xs sm:text-sm self-center">{metric.label}</div>
-                                {[0, 1, 2, 3].map(i => {
-                                    const food = comparedFoods[i];
-                                    if (!food) return <div key={i}></div>;
-
-                                    // No value is marked as preferable: the stored values
-                                    // have no common measurement basis.
-                                    return (
-                                        <div key={i} className="text-center text-sm sm:text-lg font-mono text-white">
-                                            {formatFoodNutrient(food, metric.key, metric.unit)}
-                                        </div>
-                                    );
-                                })}
-                            </div>
-                        ))}
-                    </div>
-
-                    {/* 3. SUSTAINABILITY SECTION */}
-                    <div className="min-w-[560px] sm:min-w-[800px]">
-                        <div className="flex items-center gap-2 text-blue-400 font-bold text-xs sm:text-sm tracking-widest mb-4 sm:mb-6 uppercase">
-                            <Icon name="Leaf" size={14} /> Sustainability
-                        </div>
-
-                        <div className="grid grid-cols-[120px_repeat(4,minmax(120px,1fr))] gap-4 sm:gap-8 py-3 sm:py-5 border-b border-white/5 hover:bg-white/5 transition-colors">
-                            <div className="text-gray-400 font-medium text-xs sm:text-sm self-center">Eco Score</div>
-                            {[0, 1, 2, 3].map(i => {
-                                const food = comparedFoods[i];
-                                if (!food) return <div key={i}></div>;
-                                return (
-                                    <div key={i} className="text-center font-bold text-sm sm:text-lg text-emerald-400">
-                                        {formatNutrient(food.sustainability_score, '/100')}
-                                        <span className="block w-1.5 h-1.5 bg-emerald-500 rounded-full mx-auto mt-1" />
-                                    </div>
-                                );
-                            })}
-                        </div>
-
-                        <div className="grid grid-cols-[120px_repeat(4,minmax(120px,1fr))] gap-4 sm:gap-8 py-3 sm:py-5 border-b border-white/5 hover:bg-white/5 transition-colors">
-                            <div className="text-gray-400 font-medium text-xs sm:text-sm self-center">CO₂</div>
-                            {[0, 1, 2, 3].map(i => {
-                                const food = comparedFoods[i];
-                                if (!food) return <div key={i}></div>;
-                                return (
-                                    <div key={i} className="text-center font-mono text-sm sm:text-lg text-white">
-                                        {formatNutrient(food.sustainability?.carbon_footprint, ' kg')}
-                                    </div>
-                                );
-                            })}
-                        </div>
-                    </div>
-
-                    </div>{/* end overflow-x-auto */}
-                </div>
-
-                {/* --- ADD FOOD MODAL --- */}
-                <AnimatePresence>
-                    {isModalOpen && (
-                        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm">
-                            <motion.div
-                                initial={{ opacity: 0, scale: 0.95 }}
-                                animate={{ opacity: 1, scale: 1 }}
-                                exit={{ opacity: 0, scale: 0.95 }}
-                                className="bg-[#1a1a1a] w-full max-w-lg rounded-3xl border border-white/10 overflow-hidden shadow-2xl"
-                            >
-                                <div className="p-6 border-b border-white/10 flex justify-between items-center">
-                                    <h3 className="text-xl font-bold text-white">Add Food to Compare</h3>
-                                    <button onClick={() => setIsModalOpen(false)} className="text-gray-400 hover:text-white"><Icon name="X" size={20} /></button>
-                                </div>
-                                <div className="p-4 bg-black/20">
-                                    <div className="flex items-center bg-[#111] border border-white/10 rounded-xl px-4 py-3 focus-within:border-emerald-500/50 transition-colors">
-                                        <Icon name="Search" size={18} className="text-gray-500 mr-3" />
-                                        <input
-                                            type="text"
-                                            placeholder="Search foods..."
-                                            autoFocus
-                                            className="bg-transparent border-none outline-none text-white w-full placeholder-gray-600"
-                                            value={searchTerm}
-                                            onChange={(e) => setSearchTerm(e.target.value)}
-                                        />
-                                    </div>
-                                </div>
-                                <div className="h-80 overflow-y-auto p-2 custom-scrollbar">
-                                    {allFoods
-                                        .filter(f => f.name.toLowerCase().includes(searchTerm.toLowerCase()))
-                                        .filter(f => !comparedFoods.find(c => c.id === f.id))
-                                        .map(food => (
-                                            <button
-                                                key={food.id}
-                                                onClick={() => handleAddFood(food)}
-                                                className="w-full flex items-center gap-4 p-3 hover:bg-white/5 rounded-xl transition-colors text-left group"
-                                            >
-                                                <img src={food.image} className="w-12 h-12 rounded-lg object-cover bg-white/5" alt="" />
-                                                <div>
-                                                    <h4 className="font-bold text-white group-hover:text-emerald-400 transition-colors">{food.name}</h4>
-                                                    <p className="text-xs text-gray-500">{food.category} • {food.nutrition_score} Score</p>
-                                                </div>
-                                                <div className="ml-auto text-emerald-500 opacity-0 group-hover:opacity-100 transition-opacity">
-                                                    <Icon name="Plus" size={20} />
-                                                </div>
-                                            </button>
-                                        ))
-                                    }
-                                </div>
-                            </motion.div>
-                        </div>
-                    )}
-                </AnimatePresence>
-
-            </main>
+  return (
+    <dialog
+      ref={ref}
+      onClose={close}
+      aria-labelledby="add-dish-title"
+      className="w-[min(32rem,calc(100vw-2rem))] max-h-[80vh] p-0 rounded-card bg-surface text-ink border border-line shadow-float backdrop:bg-black/50"
+    >
+      <div className="flex items-center justify-between gap-4 px-5 h-16 border-b border-line">
+        <h2 id="add-dish-title" className="text-lg">Add a dish</h2>
+        <button type="button" onClick={close} aria-label="Close" className="-mr-2 w-11 rounded-full text-ink-2 hover:text-ink hover:bg-sand">
+          <Icon name="X" size={20} aria-hidden="true" />
+        </button>
+      </div>
+      <div className="p-5 pb-3">
+        <label htmlFor="add-dish-search" className="block text-sm font-medium mb-2">Dish name</label>
+        <div className="relative">
+          <Icon name="Search" size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-ink-3 pointer-events-none" aria-hidden="true" />
+          <input
+            id="add-dish-search"
+            type="search"
+            autoComplete="off"
+            value={term}
+            onChange={(e) => setTerm(e.target.value)}
+            className="w-full h-12 pl-10 pr-4 rounded-full border border-line bg-ground text-base placeholder:text-ink-3"
+            placeholder="Puttu, appam…"
+          />
         </div>
-    );
+      </div>
+      <ul className="max-h-[45vh] overflow-y-auto px-3 pb-4">
+        {matches.length === 0 && <li className="px-2 py-4 text-ink-2">No dishes match.</li>}
+        {matches.map((food) => (
+          <li key={food.id}>
+            <button
+              type="button"
+              onClick={() => { onPick(food); setTerm(''); }}
+              className="group w-full justify-start gap-3 px-2 py-2 rounded-2xl text-left hover:bg-sand"
+            >
+              <DishImage src={food.image} className="w-11 h-11 rounded-xl object-cover bg-sand flex-none" />
+              <span className="flex-1 min-w-0">
+                <span className="block font-medium truncate">{food.name}</span>
+                <span className="block text-sm text-ink-3">{food.category}</span>
+              </span>
+              <Icon name="Plus" size={18} aria-hidden="true" className="text-ink-3 group-hover:text-accent" />
+            </button>
+          </li>
+        ))}
+      </ul>
+    </dialog>
+  );
+};
+
+const RowGroup = ({ label, span }) => (
+  <tr>
+    <th scope="rowgroup" colSpan={span} className="pt-6 pb-2 text-left text-[13px] font-medium uppercase tracking-[0.06em] text-ink-3">
+      {label}
+    </th>
+  </tr>
+);
+
+const FoodComparisonTool = () => {
+  const location = useLocation();
+
+  const [allFoods, setAllFoods] = useState([]);
+  const [comparedFoods, setComparedFoods] = useState([]);
+  const [isDialogOpen, setIsDialogOpen] = useState(false);
+  const [hasError, setHasError] = useState(false);
+
+  const fetchFoods = useCallback(async () => {
+    setHasError(false);
+    try {
+      // Shared, deduplicated fetch (module-level cache)
+      const data = await getFoods();
+      setAllFoods(data);
+    } catch (err) {
+      console.error('Failed to load foods', err);
+      setHasError(true);
+    }
+  }, []);
+
+  useEffect(() => {
+    fetchFoods();
+  }, [fetchFoods]);
+
+  // Dishes arrive from the compare tray (router state) or ?item1=&item2=.
+  useEffect(() => {
+    const params = new URLSearchParams(location.search);
+    const names = [params.get('item1'), params.get('item2')].filter(Boolean);
+    const passedState = location.state?.foods;
+
+    if (passedState && passedState.length > 0) {
+      setComparedFoods(passedState.slice(0, COMPARE_MAX));
+    } else if (names.length > 0 && allFoods.length > 0) {
+      const foods = names
+        .map((name) => allFoods.find((f) => f.name.toLowerCase() === name.trim().toLowerCase()))
+        .filter(Boolean);
+      const unique = [...new Map(foods.map((item) => [item.id, item])).values()];
+      if (unique.length > 0) setComparedFoods(unique);
+    }
+  }, [location.search, location.state, allFoods]);
+
+  const addFood = (food) => {
+    setComparedFoods((current) => (
+      current.length < COMPARE_MAX && !current.some((f) => f.id === food.id) ? [...current, food] : current
+    ));
+    setIsDialogOpen(false);
+  };
+
+  const removeFood = (foodId) => {
+    setComparedFoods((current) => current.filter((f) => f.id !== foodId));
+  };
+
+  const full = comparedFoods.length >= COMPARE_MAX;
+  const available = allFoods.filter((f) => !comparedFoods.some((c) => c.id === f.id));
+  const span = comparedFoods.length + 1;
+  const cell = 'py-3 px-3 sm:px-4 text-[15px] tabular-nums';
+  const rowHead = 'sticky left-0 z-10 bg-surface py-3 pr-3 text-left text-sm font-medium text-ink-2';
+
+  return (
+    <div className="min-h-screen bg-ground bg-page-top bg-no-repeat [background-size:100%_360px] text-ink">
+      <Header />
+
+      <main className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pt-4 md:pt-6 pb-16">
+        <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4 mb-6">
+          <div>
+            <h1 className="text-[28px] sm:text-4xl tracking-[-0.02em]">Compare dishes</h1>
+            <p className="mt-2 text-ink-2 max-w-[52ch]">
+              Compare nutrition and sustainability. Up to {COMPARE_MAX} dishes, side by side, with values as stored and no ranking.
+            </p>
+          </div>
+          <div className="flex items-center gap-2">
+            {comparedFoods.length > 0 && (
+              <button
+                type="button"
+                onClick={() => setComparedFoods([])}
+                className="h-11 px-4 rounded-full text-sm font-medium text-ink-2 hover:text-ink hover:bg-surface"
+              >
+                Clear
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => setIsDialogOpen(true)}
+              disabled={full || allFoods.length === 0}
+              className="h-11 px-5 gap-2 rounded-full bg-accent text-on-accent text-sm font-medium hover:opacity-90 disabled:bg-sand disabled:text-ink-3 disabled:cursor-not-allowed disabled:hover:opacity-100"
+            >
+              <Icon name="Plus" size={16} aria-hidden="true" />
+              {full ? `${COMPARE_MAX} of ${COMPARE_MAX} added` : 'Add a dish'}
+            </button>
+          </div>
+        </div>
+
+        {hasError && (
+          <div className="mb-6">
+            <ConnectionError compact message="Couldn't load dishes. The server may be waking up." onRetry={fetchFoods} />
+          </div>
+        )}
+
+        {comparedFoods.length === 0 ? (
+          <div className="rounded-card bg-surface border border-line shadow-card px-5 py-10 sm:px-8 text-center">
+            <span className="inline-flex w-14 h-14 items-center justify-center rounded-full bg-sand text-ink-2">
+              <Icon name="ArrowLeftRight" size={24} aria-hidden="true" />
+            </span>
+            <h2 className="mt-4 text-xl">No dishes to compare yet</h2>
+            <p className="mt-2 text-ink-2 max-w-[44ch] mx-auto">
+              Add dishes here, or tick Compare on dishes in Explore.
+            </p>
+            <Link to="/food-search-results" className="mt-5 h-11 px-5 rounded-full border border-line text-sm font-medium hover:border-line-2">
+              Go to Explore
+            </Link>
+          </div>
+        ) : (
+          <div className="rounded-card bg-surface border border-line shadow-card p-3 sm:p-5">
+            <div className="overflow-x-auto">
+              {/* Two dishes fit a phone; a third scrolls sideways. */}
+              <table className={`w-full border-collapse ${comparedFoods.length > 2 ? 'min-w-[30rem]' : 'min-w-[19rem]'}`}>
+                <caption className="sr-only">Nutrition and sustainability of the dishes being compared</caption>
+                <thead>
+                  <tr className="align-top">
+                    <td className="sticky left-0 z-10 bg-surface w-24 sm:w-44" />
+                    {comparedFoods.map((food) => (
+                      <th key={food.id} scope="col" className="px-2 sm:px-3 pb-2 text-left font-normal">
+                        <div className="relative">
+                          <DishImage src={food.image} className="w-full aspect-[4/3] rounded-2xl object-cover bg-sand" />
+                          <button
+                            type="button"
+                            onClick={() => removeFood(food.id)}
+                            aria-label={`Remove ${food.name}`}
+                            className="absolute right-2 top-2 w-9 h-9 min-h-0 rounded-full float-panel text-ink hover:text-accent"
+                          >
+                            <Icon name="X" size={16} aria-hidden="true" />
+                          </button>
+                        </div>
+                        <span className="block mt-3 text-base font-semibold leading-snug">{food.name}</span>
+                        {food.category && <Tag className="mt-1.5">{food.category}</Tag>}
+                      </th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody>
+                  <RowGroup label="Nutrition" span={span} />
+                  {NUTRIENTS.map((metric) => (
+                    <tr key={metric.key} className="border-t border-line">
+                      <th scope="row" className={rowHead}>{metric.label}</th>
+                      {comparedFoods.map((food) => (
+                        <td key={food.id} className={cell}>{formatFoodNutrient(food, metric.key, metric.unit)}</td>
+                      ))}
+                    </tr>
+                  ))}
+                  <RowGroup label="Sustainability" span={span} />
+                  {SUSTAINABILITY.map((metric) => (
+                    <tr key={metric.label} className="border-t border-line">
+                      <th scope="row" className={rowHead}>{metric.label}</th>
+                      {comparedFoods.map((food) => (
+                        <td key={food.id} className={cell}>{metric.value(food)}</td>
+                      ))}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            <p className="mt-4 flex gap-1.5 text-[13px] text-ink-3">
+              <Icon name="Info" size={14} className="mt-[3px] flex-none" aria-hidden="true" />
+              {NUTRITION_BASIS_NOTICE}
+            </p>
+          </div>
+        )}
+      </main>
+
+      <AddDishDialog open={isDialogOpen} onClose={() => setIsDialogOpen(false)} foods={available} onPick={addFood} />
+    </div>
+  );
 };
 
 export default FoodComparisonTool;

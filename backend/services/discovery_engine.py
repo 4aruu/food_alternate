@@ -66,7 +66,7 @@ OUTCOME_NO_MATCHING_ALTERNATIVES = "no_matching_alternatives"
 # ── Fixed texts ──────────────────────────────────────────────
 OUTCOME_TEXTS = {
     OUTCOME_NO_VERIFIED_ALTERNATIVES: (
-        "NutriSwap can't currently verify any alternative that meets your allergen "
+        "Pakaram can't currently verify any alternative that meets your allergen "
         "restrictions, because its ingredient and cross-contact data is incomplete. "
         "No alternatives are shown rather than unverified ones."
     ),

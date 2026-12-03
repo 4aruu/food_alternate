@@ -1,16 +1,18 @@
 import React, { useState, useEffect } from 'react';
-import { useLocation, useNavigate } from 'react-router-dom';
-import { motion, AnimatePresence } from 'framer-motion';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import Icon from '../../components/AppIcon';
 import Header from '../../components/ui/Header';
-import { addToHistory } from '../../utils/history';
+import Tag from '../../components/ui/Tag';
+import SaveButton from '../../components/SaveButton';
+import DishImage from '../../components/DishImage';
 import ConnectionError from '../../components/ConnectionError';
+import { addToHistory } from '../../utils/history';
 
 import { getAlternatives, getFoods } from '../../utils/api';
 import { useAllergenProfile } from '../../context/AllergenProfileContext';
 import { isProfileConfigured } from '../../utils/allergenProfile';
 import { allergenDisplay, displayStateLabel, legacyAllergenDisplay } from '../../utils/allergenStatus';
-import { formatNutrient, nutrientBarPercent } from '../../utils/nutrition';
+import { formatNutrient } from '../../utils/nutrition';
 import { FOCUS_RING, PRESSED_CHIP } from '../../constants/chipStyles';
 import {
   ALLERGEN_CODES,
@@ -33,51 +35,36 @@ import {
 // eligibility and order; this page shows its results exactly as returned.
 const RESULT_LIMIT = 10;
 
-// Shown once above the results instead of on every result card.
+// Shown once above the results instead of on every result.
 const LIST_LEVEL_UNCERTAINTY = new Set(['preparation_dependent', 'nutrition_unstandardized']);
 
-const TABS = [
-  { id: 'swaps', label: 'Swaps' },
+const NUTRIENTS = [
+  { label: 'Calories', key: 'calories', unit: ' kcal' },
+  { label: 'Protein', key: 'protein', unit: ' g' },
+  { label: 'Carbohydrates', key: 'carbohydrates', unit: ' g' },
+  { label: 'Fat', key: 'fat', unit: ' g' },
+  { label: 'Fiber', key: 'fiber', unit: ' g' },
+  { label: 'Sugar', key: 'sugar', unit: ' g' },
+  { label: 'Sodium', key: 'sodium', unit: ' mg' },
+];
+
+// Jump links for the long phone layout.
+const SECTIONS = [
+  { id: 'alternatives', label: 'Alternatives' },
   { id: 'nutrition', label: 'Nutrition' },
   { id: 'allergens', label: 'Allergens' },
 ];
 
-// --- VISUAL COMPONENT: METRIC BAR ---
-// A missing or invalid value shows "Not available" and draws no bar.
-const MetricBar = ({ label, value, max, color, unit }) => {
-  const percent = nutrientBarPercent(value, max);
-  return (
-    <div className="mb-3">
-      <div className="flex justify-between text-xs mb-1 text-gray-400">
-        <span>{label}</span>
-        <span>{formatNutrient(value, unit)}</span>
-      </div>
-      <div className="h-1.5 w-full bg-white/10 rounded-full overflow-hidden">
-        {percent !== null && (
-          <motion.div
-            initial={{ width: 0 }}
-            animate={{ width: `${percent}%` }}
-            className={`h-full bg-gradient-to-r ${color}`}
-          />
-        )}
-      </div>
-    </div>
-  );
-};
-
-// Selected and focus styles are shared with the registration form (constants/chipStyles.js).
-const ALLERGEN_CHIP = `px-3 py-1.5 rounded-lg text-xs font-bold border transition-all text-gray-300 border-white/15 hover:border-white/40 ${PRESSED_CHIP} aria-pressed:px-[10px] aria-pressed:py-[4px] ${FOCUS_RING}`;
+const CARD = 'rounded-card bg-surface border border-line shadow-card p-4 sm:p-5';
+const CHIP = `h-11 px-4 rounded-full border border-line bg-surface text-sm font-medium text-ink hover:border-line-2 aria-pressed:px-[14px] ${PRESSED_CHIP} ${FOCUS_RING}`;
+const namesOf = (codes) => codes.map((code) => ALLERGEN_LABELS[code]).join(', ');
 
 // --- ALLERGEN PROFILE STEP ---
 const ProfileStep = ({ profile, dispatch }) => (
-  <div className="bg-[#111] p-5 rounded-2xl border border-white/10 space-y-4">
-    <div>
-      <h3 className="font-bold text-white">Allergens to avoid</h3>
-      <p className="text-xs text-gray-400 mt-1">
-        Choose the allergens to avoid before alternatives are shown.
-      </p>
-    </div>
-    <div className="flex flex-wrap gap-2">
+  <section aria-labelledby="avoid-heading" className={CARD}>
+    <h2 id="avoid-heading" className="text-lg">Allergens to avoid</h2>
+    <p className="mt-1 text-sm text-ink-2">Choose them before alternatives are shown.</p>
+    <div className="mt-4 flex flex-wrap gap-2">
       {ALLERGEN_CODES.map((code) => {
         const selected = profile.status === 'restrictions' && profile.avoid.includes(code);
         return (
@@ -86,69 +73,145 @@ const ProfileStep = ({ profile, dispatch }) => (
             type="button"
             aria-pressed={selected}
             onClick={() => dispatch({ type: 'toggle', code })}
-            className={ALLERGEN_CHIP}
+            className={CHIP}
           >
             {ALLERGEN_LABELS[code]}
           </button>
         );
       })}
     </div>
-    <div className="pt-3 border-t border-white/10">
+    <div className="mt-4 pt-4 border-t border-line">
       <button
         type="button"
         aria-pressed={profile.status === 'none_confirmed'}
         onClick={() => dispatch({ type: 'confirm_none' })}
-        className={ALLERGEN_CHIP}
+        className={CHIP}
       >
         {NONE_CONFIRMED_LABEL}
       </button>
-      <p className="text-xs text-gray-500 mt-2">{NONE_CONFIRMED_HELPER}</p>
+      <p className="mt-2 text-sm text-ink-3">{NONE_CONFIRMED_HELPER}</p>
     </div>
-  </div>
+  </section>
 );
 
-// --- ONE RESULT, AS RETURNED BY THE SERVER ---
-const ResultCard = ({ result, onOpen }) => {
+// --- ONE ALTERNATIVE, AS RETURNED BY THE SERVER ---
+// Allergens the data flags are always shown in full. Allergens it can't
+// confirm are counted on the card and named under "Details", so six cards
+// don't each repeat the same list of eleven.
+const AltCard = ({ result, onOpen, inTable, onShowInTable }) => {
   const { food } = result;
   const stateLabel = displayStateLabel(allergenDisplay(food.allergen_status).state);
   const entries = result.uncertainty.filter((entry) => !LIST_LEVEL_UNCERTAINTY.has(entry.code));
+  const unverified = entries.filter((entry) => entry.code.endsWith('_unverified'));
+  const shown = entries.filter((entry) => !entry.code.endsWith('_unverified'));
+  const unconfirmed = ALLERGEN_CODES.filter((code) => unverified.some((entry) => entry.allergens?.includes(code)));
+  const hasDetails = result.reasons.length > 0 || unverified.length > 0;
+
   return (
-    <div
-      className="p-3 bg-[#111] border border-white/5 rounded-2xl hover:border-white/20 transition-all cursor-pointer"
-      onClick={() => onOpen(food)}
-    >
-      <div className="flex items-center gap-4">
-        <img src={food.image} className="w-16 h-16 rounded-xl object-cover bg-gray-800" alt="" />
-        <div className="flex-1">
-          <h4 className="font-bold text-white">{food.name}</h4>
-          <p className="text-xs text-gray-500">
-            {food.category} • {formatNutrient(food.nutrition?.calories, ' cal')}
-          </p>
-        </div>
-        <Icon name="ArrowRight" size={16} className="text-gray-400" />
+    <li className="flex flex-col rounded-2xl border border-line bg-surface overflow-hidden">
+      <div className="relative aspect-[16/10] bg-sand">
+        <DishImage src={food.image} onClick={() => onOpen(food)} className="absolute inset-0 w-full h-full object-cover cursor-pointer" />
+        {food.category && <Tag className="absolute left-2.5 bottom-2.5">{food.category}</Tag>}
+        <SaveButton food={food} className="absolute right-2 top-2" />
       </div>
-      <ul className="mt-3 space-y-1 text-xs text-gray-300">
-        {result.reasons.map((reason, i) => (
-          <li key={`reason-${i}`}>{reason.text}</li>
-        ))}
-      </ul>
-      <ul className="mt-2 space-y-1 text-xs text-gray-500">
-        {stateLabel && <li>{stateLabel}</li>}
-        {entries.map((entry) => (
-          <li key={entry.code}>
-            {entry.text}
-            {/* The "unverified" texts say "these allergens"; name them. */}
-            {entry.code.endsWith('_unverified') && Array.isArray(entry.allergens) && (
-              <span className="block text-gray-600">
-                {entry.allergens.map((code) => ALLERGEN_LABELS[code]).join(', ')}
-              </span>
-            )}
-          </li>
-        ))}
-      </ul>
-    </div>
+      <div className="flex flex-col gap-1.5 p-3 flex-1">
+        <h3 className="text-base leading-snug">
+          <button type="button" onClick={() => onOpen(food)} className="min-h-0 justify-start text-left hover:text-accent">
+            {food.name}
+          </button>
+        </h3>
+        <p className="text-[13px] text-ink-3">
+          {formatNutrient(food.nutrition?.calories, ' kcal')}
+          <span aria-hidden="true"> · </span>
+          {formatNutrient(food.nutrition?.protein, ' g protein')}
+        </p>
+        {stateLabel && <Tag className="self-start">{stateLabel}</Tag>}
+        {shown.length > 0 && (
+          <ul className="space-y-1 text-[13px] text-ink">
+            {shown.map((entry) => (
+              <li key={entry.code} className="flex gap-1.5">
+                <Icon name="TriangleAlert" size={14} className="mt-[3px] flex-none" aria-hidden="true" />
+                <span>{entry.text}</span>
+              </li>
+            ))}
+          </ul>
+        )}
+        {unconfirmed.length > 0 && (
+          <p className="flex gap-1.5 text-[13px] text-ink-2">
+            <Icon name="CircleHelp" size={14} className="mt-[3px] flex-none text-ink-3" aria-hidden="true" />
+            Not confirmed for {unconfirmed.length} of {ALLERGEN_CODES.length} allergens
+          </p>
+        )}
+        {hasDetails && (
+          <details className="group/why mt-1 rounded-xl bg-sand px-3 py-2">
+            <summary className="flex items-center justify-between gap-2 cursor-pointer list-none text-[13px] font-medium min-h-[32px] [&::-webkit-details-marker]:hidden">
+              Why it&apos;s listed, and allergen details
+              <Icon name="ChevronDown" size={16} className="flex-none transition-transform group-open/why:rotate-180 motion-reduce:transition-none" aria-hidden="true" />
+            </summary>
+            <div className="mt-1 pb-1 space-y-2 text-[13px] text-ink-2">
+              {result.reasons.length > 0 && (
+                <ul className="space-y-1">
+                  {result.reasons.map((reason, i) => <li key={`reason-${i}`}>{reason.text}</li>)}
+                </ul>
+              )}
+              {unverified.map((entry) => (
+                <p key={entry.code}>
+                  {entry.text}
+                  {Array.isArray(entry.allergens) && (
+                    <span className="block text-ink-3">{namesOf(entry.allergens)}</span>
+                  )}
+                </p>
+              ))}
+            </div>
+          </details>
+        )}
+        <button
+          type="button"
+          aria-pressed={inTable}
+          onClick={onShowInTable}
+          className="mt-auto self-start min-h-0 h-9 gap-1.5 px-3 rounded-full border border-line text-[13px] font-medium hover:border-line-2 aria-pressed:bg-tag aria-pressed:text-tag-ink aria-pressed:border-transparent"
+        >
+          <Icon name={inTable ? 'Check' : 'Table2'} size={15} aria-hidden="true" />
+          {inTable ? 'In the table' : 'Show in table'}
+        </button>
+      </div>
+    </li>
   );
 };
+
+// --- THIS DISH NEXT TO ONE ALTERNATIVE ---
+const SideBySide = ({ dish, alternative }) => (
+  <section aria-labelledby="side-heading" className={CARD}>
+    <h2 id="side-heading" className="text-lg">This dish next to an alternative</h2>
+    <p className="mt-1 text-sm text-ink-2">Values as stored, side by side, with no ranking.</p>
+    <div className="mt-4 overflow-x-auto">
+      <table className="w-full min-w-[19rem] text-left border-collapse">
+        <thead>
+          <tr className="align-bottom text-[13px]">
+            <th scope="col" className="pb-2 pr-3 font-medium text-ink-3">Nutrient</th>
+            <th scope="col" className="pb-2 px-3 font-semibold">{dish.name}</th>
+            <th scope="col" className="pb-2 px-3 font-semibold rounded-t-xl bg-tag text-tag-ink">{alternative.name}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {NUTRIENTS.map((n, i) => (
+            <tr key={n.key} className="border-t border-line">
+              <th scope="row" className="py-2.5 pr-3 text-sm font-medium text-ink-2">{n.label}</th>
+              <td className="py-2.5 px-3 text-sm tabular-nums">{formatNutrient(dish.nutrition?.[n.key], n.unit)}</td>
+              <td className={`py-2.5 px-3 text-sm tabular-nums bg-tag/60 ${i === NUTRIENTS.length - 1 ? 'rounded-b-xl' : ''}`}>
+                {formatNutrient(alternative.nutrition?.[n.key], n.unit)}
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+    <p className="mt-3 flex gap-1.5 text-[13px] text-ink-3">
+      <Icon name="Info" size={14} className="mt-[3px] flex-none" aria-hidden="true" />
+      {NUTRITION_BASIS_NOTICE}
+    </p>
+  </section>
+);
 
 const NutritionExplorerModal = () => {
   const navigate = useNavigate();
@@ -156,7 +219,6 @@ const NutritionExplorerModal = () => {
   const passedFood = location.state?.food;
 
   const [foodItem, setFoodItem] = useState(passedFood || null);
-  const [activeTab, setActiveTab] = useState("swaps");
 
   const { profile, dispatch } = useAllergenProfile();
   const profileConfigured = isProfileConfigured(profile);
@@ -166,13 +228,14 @@ const NutritionExplorerModal = () => {
   const [alternatives, setAlternatives] = useState(null);
   const [altStatus, setAltStatus] = useState('idle'); // idle | loading | ready | error
   const [retryCount, setRetryCount] = useState(0);
+  const [tableId, setTableId] = useState(null);
 
   // 1. Full food list, used only to open a result with all its details
   //    (shared, deduplicated fetch — module-level cache)
   useEffect(() => {
     getFoods()
       .then(data => setAllFoods(data))
-      .catch(err => console.error("Failed to load foods", err));
+      .catch(err => console.error('Failed to load foods', err));
   }, []);
 
   // 2. Ask the server for alternatives. Nothing is requested until the
@@ -194,7 +257,7 @@ const NutritionExplorerModal = () => {
       })
       .catch((err) => {
         if (cancelled) return;
-        console.error("Failed to load alternatives", err?.status);
+        console.error('Failed to load alternatives', err?.status);
         setAlternatives(null);
         setAltStatus('error');
       });
@@ -212,189 +275,221 @@ const NutritionExplorerModal = () => {
     const full = allFoods.find((f) => f.id === food.id) || food;
     addToHistory(full);
     setFoodItem(full);
+    setTableId(null);
+    window.scrollTo?.(0, 0);
   };
-
-  const legacyAllergens = legacyAllergenDisplay(foodItem?.allergens);
 
   // 3. Update view if new food selected
   useEffect(() => {
-    if(location.state?.food) setFoodItem(location.state.food);
+    if (location.state?.food) setFoodItem(location.state.food);
   }, [location.state]);
 
-  if (!foodItem) return null;
+  if (!foodItem) {
+    return (
+      <div className="min-h-screen bg-ground bg-page-top bg-no-repeat [background-size:100%_360px] text-ink">
+        <Header />
+        <main className="max-w-3xl mx-auto px-4 sm:px-6 pt-6 pb-16">
+          <div className={CARD}>
+            <h1 className="text-2xl">No dish open</h1>
+            <p className="mt-2 text-ink-2">Open a dish from Explore to see what can go in its place.</p>
+            <Link to="/food-search-results" className="mt-5 h-11 px-5 rounded-full bg-accent text-on-accent text-sm font-medium hover:opacity-90">
+              Explore dishes
+            </Link>
+          </div>
+        </main>
+      </div>
+    );
+  }
+
+  const ready = altStatus === 'ready' && alternatives;
+  const resultCount = ready ? alternatives.results.length : 0;
+  const tableResult = ready
+    ? alternatives.results.find((r) => r.food.id === tableId) || alternatives.results[0]
+    : null;
+  const legacyAllergens = legacyAllergenDisplay(foodItem.allergens);
 
   return (
-    <div className="min-h-screen bg-black/95 backdrop-blur-xl font-sans text-white fixed inset-0 z-50 flex flex-col">
+    <div className="min-h-screen bg-ground md:bg-page-top md:bg-no-repeat md:[background-size:100%_360px] text-ink">
+      <Header hideOnPhone />
 
-      {/* HEADER */}
-      <div className="max-w-5xl w-full mx-auto pt-4 sm:pt-6 px-4 sm:px-6 flex justify-between items-center shrink-0">
-          <button onClick={() => navigate(-1)} className="text-gray-400 hover:text-white flex items-center gap-2 transition-colors">
-              <Icon name="ArrowLeft" size={20} /> Back
-          </button>
-          <div className="flex bg-[#111] rounded-full p-1 border border-white/10">
-             {TABS.map(tab => (
-                 <button
-                    key={tab.id}
-                    onClick={() => setActiveTab(tab.id)}
-                    className={`text-[11px] sm:text-xs font-bold px-3 sm:px-5 py-2 rounded-full transition-all ${
-                        activeTab === tab.id ? 'bg-white text-black' : 'text-gray-500 hover:text-white'
-                    }`}
-                 >
-                    {tab.label}
-                 </button>
-             ))}
+      <main className="max-w-6xl mx-auto md:px-6 lg:px-8 md:pt-2 pb-16">
+        {/* Phones: one column in DOM order (dish, alternatives, dish details).
+            md and up: the dish and its details on the left, alternatives on the right. */}
+        <div className="md:grid md:grid-cols-12 md:grid-rows-[auto_1fr] md:gap-x-8 md:gap-y-5 md:items-start">
+          {/* The dish */}
+          <div className="md:col-start-1 md:col-span-5 md:row-start-1">
+            <div className="relative">
+              <DishImage
+                src={foodItem.image}
+                className="w-full h-[300px] sm:h-[360px] md:h-auto md:aspect-[4/3] object-cover bg-sand md:rounded-card"
+              />
+              <button
+                type="button"
+                onClick={() => navigate(-1)}
+                aria-label="Back"
+                className="absolute left-4 top-notch w-11 h-11 rounded-full float-panel text-ink"
+              >
+                <Icon name="ChevronLeft" size={22} aria-hidden="true" />
+              </button>
+              <SaveButton food={foodItem} size="lg" className="absolute right-4 top-notch" />
+            </div>
+            <div className="relative -mt-7 md:mt-0 rounded-t-[28px] md:rounded-none bg-ground md:bg-transparent px-4 md:px-0 pt-6 md:pt-5">
+              <h1 className="text-[26px] sm:text-3xl tracking-[-0.02em]">{foodItem.name}</h1>
+              <div className="mt-3 flex flex-wrap gap-2">
+                {foodItem.category && <Tag>{foodItem.category}</Tag>}
+                <span className="inline-flex items-center gap-1 h-6 px-2.5 rounded-full border border-line text-xs font-medium text-ink-2">
+                  <Icon name="Flame" size={13} aria-hidden="true" />
+                  {formatNutrient(foodItem.nutrition?.calories, ' kcal')}
+                </span>
+              </div>
+              {foodItem.description && <p className="mt-3 text-ink-2 max-w-[60ch]">{foodItem.description}</p>}
+              <nav aria-label="On this page" className="md:hidden mt-4 flex gap-2">
+                {SECTIONS.map((section) => (
+                  <a
+                    key={section.id}
+                    href={`#${section.id}`}
+                    className="h-9 min-h-0 px-3.5 rounded-full border border-line bg-surface text-[13px] font-medium text-ink-2 hover:text-ink"
+                  >
+                    {section.label}
+                  </a>
+                ))}
+              </nav>
+            </div>
           </div>
-      </div>
 
-      <div className="flex-1 overflow-y-auto custom-scrollbar">
-        <div className="max-w-5xl mx-auto mt-6 sm:mt-8 px-4 sm:px-6 grid grid-cols-1 md:grid-cols-12 gap-6 sm:gap-8 pb-20">
+          {/* Alternatives */}
+          <div className="md:col-start-6 md:col-span-7 md:row-start-1 md:row-span-2 px-4 md:px-0 mt-6 md:mt-0 space-y-5">
+            {/* 1. Allergen profile (always editable; required before any request) */}
+            <ProfileStep profile={profile} dispatch={dispatch} />
 
-            {/* LEFT COLUMN: Hero */}
-            <div className="md:col-span-5 space-y-6">
-                <motion.div
-                    layoutId={`image-${foodItem.id}`}
-                    className="aspect-square rounded-3xl overflow-hidden border border-white/10 relative group"
-                >
-                    <img src={foodItem.image} alt={foodItem.name} className="w-full h-full object-cover" />
-                    <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-transparent to-transparent flex flex-col justify-end p-6">
-                        <h1 className="text-3xl font-bold leading-tight mb-1">{foodItem.name}</h1>
-                        <p className="text-gray-400">{foodItem.category} • {formatNutrient(foodItem.nutrition?.calories, ' cal')}</p>
-                    </div>
-                </motion.div>
+            {/* 2. Exploratory filters (sent as health_goals) */}
+            <section aria-labelledby="filters-heading" className={CARD}>
+              <h2 id="filters-heading" className="text-lg">Nutrition filters</h2>
+              <p className="mt-1 text-sm text-ink-2">Optional. They narrow the list; they don&apos;t rank it.</p>
+              <div className="mt-4 flex flex-wrap gap-2">
+                {HEALTH_GOAL_PRESETS.map(preset => (
+                  <button
+                    key={preset.key}
+                    type="button"
+                    aria-pressed={healthGoals.includes(preset.key)}
+                    onClick={() => toggleHealthGoal(preset.key)}
+                    className={CHIP}
+                  >
+                    {preset.label}
+                  </button>
+                ))}
+              </div>
+            </section>
 
-                {/* Quick Stats Grid */}
-                <div className="grid grid-cols-2 gap-3">
-                    <div className="p-4 bg-[#111] rounded-2xl border border-white/10 text-center">
-                        <div className="text-2xl font-bold text-emerald-400">{foodItem.nutrition_score}</div>
-                        <div className="text-[10px] text-gray-500 uppercase tracking-wider font-bold">Health Score</div>
-                    </div>
-                    <div className="p-4 bg-[#111] rounded-2xl border border-white/10 text-center">
-                        <div className="text-2xl font-bold text-blue-400">{foodItem.sustainability_score}</div>
-                        <div className="text-[10px] text-gray-500 uppercase tracking-wider font-bold">Eco Impact</div>
-                    </div>
+            {/* 3. Results exactly as returned by the server */}
+            <section id="alternatives" aria-labelledby="results-heading" aria-busy={altStatus === 'loading'} className={`${CARD} scroll-mt-4`}>
+              <h2 id="results-heading" className="text-lg">What can go in its place</h2>
+
+              {!profileConfigured && (
+                <>
+                  <p className="mt-3 flex gap-2 rounded-2xl bg-sand p-3.5 text-sm text-ink">
+                    <Icon name="ShieldQuestion" size={18} className="mt-px flex-none text-ink-2" aria-hidden="true" />
+                    Choose your allergens above, or confirm you have none, to see alternatives.
+                  </p>
+                  <p className="mt-3 text-[13px] text-ink-3">{DISCLAIMER}</p>
+                </>
+              )}
+
+              {profileConfigured && altStatus === 'loading' && (
+                <p className="mt-3 flex items-center gap-2 text-ink-2">
+                  <Icon name="LoaderCircle" size={18} className="animate-spin motion-reduce:animate-none text-accent" aria-hidden="true" />
+                  Loading alternatives…
+                </p>
+              )}
+
+              {profileConfigured && altStatus === 'error' && (
+                <div className="mt-4">
+                  <ConnectionError
+                    compact
+                    message="Couldn't load alternatives. The server may be waking up."
+                    onRetry={() => setRetryCount((n) => n + 1)}
+                  />
                 </div>
-            </div>
+              )}
 
-            {/* RIGHT COLUMN: Scrollable Content */}
-            <div className="md:col-span-7">
+              {profileConfigured && ready && (
+                <>
+                  {resultCount > 0 ? (
+                    <p className="mt-2 font-medium">{alternatives.outcome.text}</p>
+                  ) : (
+                    <p className="mt-3 flex gap-2 rounded-2xl bg-sand p-3.5 text-sm text-ink">
+                      <Icon name="ShieldQuestion" size={18} className="mt-px flex-none text-ink-2" aria-hidden="true" />
+                      {alternatives.outcome.text}
+                    </p>
+                  )}
 
-                {/* --- TAB: SWAPS --- */}
-                {activeTab === 'swaps' && (
-                    <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="space-y-6">
+                  {resultCount > 0 && (
+                    <div className="mt-3 rounded-2xl bg-sand p-3.5 space-y-2 text-[13px] text-ink-2">
+                      <p className="flex gap-2"><Icon name="ChefHat" size={15} className="mt-[2px] flex-none" aria-hidden="true" />{PREPARATION_WARNING}</p>
+                      <p className="flex gap-2"><Icon name="Scale" size={15} className="mt-[2px] flex-none" aria-hidden="true" />{NUTRITION_BASIS_NOTICE}</p>
+                    </div>
+                  )}
 
-                        {/* 1. Allergen profile (always editable; required before any request) */}
-                        <ProfileStep profile={profile} dispatch={dispatch} />
+                  {resultCount > 0 && (
+                    <ul className="mt-4 grid sm:grid-cols-2 gap-3">
+                      {alternatives.results.map((result) => (
+                        <AltCard
+                          key={result.food.id}
+                          result={result}
+                          onOpen={openFood}
+                          inTable={tableResult?.food.id === result.food.id}
+                          onShowInTable={() => setTableId(result.food.id)}
+                        />
+                      ))}
+                    </ul>
+                  )}
 
-                        {/* 2. Exploratory filters (sent as health_goals) */}
-                        <div className="bg-[#111] p-1.5 rounded-xl border border-white/10 flex flex-wrap gap-1">
-                            {HEALTH_GOAL_PRESETS.map(preset => (
-                                <button
-                                    key={preset.key}
-                                    type="button"
-                                    aria-pressed={healthGoals.includes(preset.key)}
-                                    onClick={() => toggleHealthGoal(preset.key)}
-                                    className={`flex-1 min-w-[120px] py-2.5 px-2 rounded-lg text-xs font-bold transition-all text-gray-400 hover:text-white hover:bg-white/5 ${PRESSED_CHIP} aria-pressed:px-[5px] aria-pressed:py-[7px] ${FOCUS_RING}`}
-                                >
-                                    {preset.label}
-                                </button>
-                            ))}
-                        </div>
+                  <p className="mt-4 text-[13px] text-ink-3">{alternatives.disclaimer}</p>
+                </>
+              )}
+            </section>
 
-                        {/* 3. Results exactly as returned by the server */}
-                        {profileConfigured && (
-                            <div className="space-y-3">
-                                {altStatus === 'loading' && (
-                                    <div className="py-10 text-center text-gray-500 text-sm">Loading alternatives…</div>
-                                )}
+            {tableResult && <SideBySide dish={foodItem} alternative={tableResult.food} />}
+          </div>
 
-                                {altStatus === 'error' && (
-                                    <ConnectionError
-                                        compact
-                                        message="Couldn't load alternatives. The server may be waking up."
-                                        onRetry={() => setRetryCount((n) => n + 1)}
-                                    />
-                                )}
+          {/* This dish's own details */}
+          <div className="md:col-start-1 md:col-span-5 md:row-start-2 px-4 md:px-0 mt-5 md:mt-0 space-y-5">
+            <section id="nutrition" aria-labelledby="nutrition-heading" className={`${CARD} scroll-mt-4`}>
+              <h2 id="nutrition-heading" className="text-lg">Nutrition</h2>
+              {foodItem.nutrition ? (
+                <dl className="mt-3 grid grid-cols-2 gap-2.5">
+                  {NUTRIENTS.map((n) => (
+                    <div key={n.key} className="rounded-2xl bg-sand px-3.5 py-3">
+                      <dt className="text-[13px] text-ink-3">{n.label}</dt>
+                      <dd className="mt-0.5 text-lg font-semibold tabular-nums">{formatNutrient(foodItem.nutrition[n.key], n.unit)}</dd>
+                    </div>
+                  ))}
+                </dl>
+              ) : (
+                <p className="mt-2 text-ink-2">{NUTRITION_INCOMPLETE_TEXT}</p>
+              )}
+            </section>
 
-                                {altStatus === 'ready' && alternatives && (
-                                    <>
-                                        <p className="text-sm font-bold text-white">{alternatives.outcome.text}</p>
-
-                                        {alternatives.results.length > 0 && (
-                                            <div className="p-3 rounded-xl border border-white/10 bg-white/5 space-y-2 text-xs text-gray-400">
-                                                <p>{PREPARATION_WARNING}</p>
-                                                <p>{NUTRITION_BASIS_NOTICE}</p>
-                                            </div>
-                                        )}
-
-                                        {alternatives.results.map((result) => (
-                                            <ResultCard key={result.food.id} result={result} onOpen={openFood} />
-                                        ))}
-
-                                        <p className="text-[11px] text-gray-500 pt-2">{alternatives.disclaimer}</p>
-                                    </>
-                                )}
-                            </div>
-                        )}
-
-                        {!profileConfigured && (
-                            <p className="text-[11px] text-gray-500">{DISCLAIMER}</p>
-                        )}
-                    </motion.div>
-                )}
-
-                {/* --- TAB: NUTRITION --- */}
-                {activeTab === 'nutrition' && (
-                    <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="bg-[#111] p-6 rounded-3xl border border-white/10">
-                        <h3 className="text-lg font-bold mb-6">Nutritional Profile</h3>
-                        {foodItem.nutrition ? (
-                            <>
-                                <MetricBar label="Protein" value={foodItem.nutrition.protein} max={30} unit="g" color="from-emerald-500 to-teal-400" />
-                                <MetricBar label="Carbohydrates" value={foodItem.nutrition.carbohydrates} max={60} unit="g" color="from-blue-500 to-indigo-400" />
-                                <MetricBar label="Fats" value={foodItem.nutrition.fat} max={20} unit="g" color="from-amber-500 to-orange-400" />
-                                <MetricBar label="Sugar" value={foodItem.nutrition.sugar} max={20} unit="g" color="from-pink-500 to-rose-400" />
-                                <div className="mt-6 pt-6 border-t border-white/10 grid grid-cols-2 gap-4">
-                                    <div>
-                                        <span className="text-gray-500 text-xs uppercase font-bold tracking-wider">Calories</span>
-                                        <p className="text-3xl font-bold text-white mt-1">{formatNutrient(foodItem.nutrition.calories)}</p>
-                                    </div>
-                                    <div>
-                                        <span className="text-gray-500 text-xs uppercase font-bold tracking-wider">Sodium</span>
-                                        <p className="text-3xl font-bold text-white mt-1">{formatNutrient(foodItem.nutrition.sodium, ' mg')}</p>
-                                    </div>
-                                </div>
-                            </>
-                        ) : (
-                            <p className="text-sm text-gray-400">{NUTRITION_INCOMPLETE_TEXT}</p>
-                        )}
-                    </motion.div>
-                )}
-
-                {/* --- TAB: ALLERGENS --- */}
-                {/* Legacy booleans: only a `true` is shown, as possible; a
-                    false, null or missing flag is unknown and gets no entry. */}
-                {activeTab === 'allergens' && (
-                    <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="space-y-4">
-                        <div className="bg-[#111] p-6 rounded-3xl border border-white/10 space-y-4">
-                            <h3 className="text-lg font-bold">Allergen information</h3>
-                            {legacyAllergens.labels.length > 0 && (
-                                <ul className="flex flex-wrap gap-2">
-                                    {legacyAllergens.labels.map((label) => (
-                                        <li key={label} className="px-4 py-2 bg-amber-500/10 border border-amber-500/30 text-amber-300 rounded-lg text-sm flex items-center gap-2">
-                                            <Icon name="AlertTriangle" size={16} />
-                                            <span><strong>{label}</strong>: {LEGACY_FLAG_LABEL}</span>
-                                        </li>
-                                    ))}
-                                </ul>
-                            )}
-                            <p className="text-sm text-gray-300">{LEGACY_UNVERIFIED_NOTICE}</p>
-                            <p className="text-sm text-gray-400">{PREPARATION_WARNING}</p>
-                        </div>
-                    </motion.div>
-                )}
-
-            </div>
+            {/* Legacy booleans: only a `true` is shown, as possible; a
+                false, null or missing flag is unknown and gets no entry. */}
+            <section id="allergens" aria-labelledby="allergens-heading" className={`${CARD} scroll-mt-4`}>
+              <h2 id="allergens-heading" className="text-lg">Allergen information</h2>
+              {legacyAllergens.labels.length > 0 && (
+                <ul className="mt-3 flex flex-wrap gap-2">
+                  {legacyAllergens.labels.map((label) => (
+                    <li key={label} className="inline-flex items-center gap-1.5 min-h-[32px] px-3 py-1 rounded-2xl border border-dashed border-ink-3 text-[13px]">
+                      <Icon name="TriangleAlert" size={14} className="flex-none" aria-hidden="true" />
+                      <span><span className="font-semibold">{label}</span>: {LEGACY_FLAG_LABEL}</span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+              <p className="mt-3 text-ink-2">{LEGACY_UNVERIFIED_NOTICE}</p>
+              <p className="mt-2 text-[13px] text-ink-3">{PREPARATION_WARNING}</p>
+            </section>
+          </div>
         </div>
-      </div>
+      </main>
     </div>
   );
 };

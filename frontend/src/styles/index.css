@@ -2,88 +2,181 @@
 @tailwind components;
 @tailwind utilities;
 
+/* ── Theme tokens ────────────────────────────────────────────────
+   RGB channels, read by tailwind.config.js as rgb(var(--x) / alpha).
+   Light: warm off-white, white cards, deep coral actions, green tags.
+   Dark: charcoal, forest green, lime actions.
+   Contrast (WCAG AA): white on --accent (light) 5.5:1, --accent on
+   --ground 5:1; --on-accent on
+   --accent (dark) 13:1; --ink-3 on --ground at least 6:1 in both themes;
+   --tag-ink on --tag at least 5.8:1 in both. The bright coral (--brand,
+   light) is decoration only: white text on it is below 4.5:1. */
+:root {
+  --ground: 247 245 242;     /* #F7F5F2 */
+  --surface: 255 255 255;
+  --ink: 29 27 24;           /* #1D1B18 */
+  --ink-2: 64 60 54;
+  --ink-3: 98 92 84;
+  --line: 231 226 218;
+  --line-2: 214 207 196;
+  --sand: 240 236 230;
+  --accent: 184 65 31;       /* #B8411F */
+  --on-accent: 255 255 255;
+  --brand: 242 106 74;       /* #F26A4A */
+  --tag: 231 245 236;
+  --tag-ink: 31 107 69;
+  --top-from: 253 214 196;   /* page-top gradient start */
+  --gold: 176 138 46;
+  --gold-ink: 122 91 20;
+  --leaf: 31 107 69;
+  --laterite: 156 59 38;
+  --warn: 43 39 34;
+  --warn-accent: 224 169 59;
+  --warn-ink: 245 239 227;
+  --shadow-card: 0 1px 2px rgb(29 27 24 / .04), 0 6px 20px rgb(29 27 24 / .06);
+  --shadow-float: 0 8px 28px rgb(29 27 24 / .14);
+  color-scheme: light;
+}
+
+.dark {
+  --ground: 14 15 14;        /* #0E0F0E */
+  --surface: 23 25 23;       /* #171917 */
+  --ink: 240 242 238;
+  --ink-2: 200 205 198;
+  --ink-3: 154 161 152;
+  --line: 42 46 42;
+  --line-2: 64 70 64;
+  --sand: 31 35 31;
+  --accent: 163 230 53;      /* #A3E635 lime */
+  --on-accent: 14 15 14;
+  --brand: 163 230 53;
+  --tag: 26 46 20;
+  --tag-ink: 163 230 53;
+  --top-from: 15 42 29;      /* #0F2A1D forest */
+  --gold: 201 164 76;
+  --gold-ink: 214 182 104;
+  --leaf: 31 107 69;
+  --laterite: 222 120 96;
+  --warn: 31 35 31;
+  --warn-accent: 224 169 59;
+  --warn-ink: 240 242 238;
+  --shadow-card: none;
+  --shadow-float: 0 8px 28px rgb(0 0 0 / .5);
+  color-scheme: dark;
+}
+
 @layer base {
   html {
     scroll-behavior: smooth;
-    background-color: #000000;
-    color: #ffffff;
+    background-color: rgb(var(--ground));
+    color: rgb(var(--ink));
+    font-family: theme('fontFamily.sans');
+    line-height: 1.55;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
-    /* Prevent iOS from auto-boosting font sizes */
     -webkit-text-size-adjust: 100%;
     text-size-adjust: 100%;
   }
 
   body {
     overflow-x: hidden;
-    /* Support notched phones (safe area insets) */
+    background-color: rgb(var(--ground));
     padding-left: env(safe-area-inset-left);
     padding-right: env(safe-area-inset-right);
   }
 
-  /* Remove tap highlight on mobile */
+  /* Phones: room for the fixed bottom bar (components/ui/BottomNav.jsx). */
+  @media (max-width: 767px) {
+    body {
+      padding-bottom: calc(88px + env(safe-area-inset-bottom));
+    }
+  }
+
+  h1, h2, h3 {
+    font-weight: 600;
+    line-height: 1.2;
+    letter-spacing: -0.01em;
+    text-wrap: balance;
+  }
+
+  ::selection {
+    background: rgb(var(--accent) / .25);
+  }
+
+  input, textarea {
+    caret-color: rgb(var(--accent));
+  }
+
+  /* Keyboard focus on every interactive element: dashed ink outline, 3px out. */
+  :focus-visible {
+    outline: 3px dashed rgb(var(--ink));
+    outline-offset: 3px;
+  }
+
   * {
     -webkit-tap-highlight-color: transparent;
   }
 
-  /* Ensure interactive elements meet 44px minimum touch target */
+  /* Interactive elements meet the 44px minimum touch target. */
   button, a, [role="button"] {
     min-height: 44px;
     display: inline-flex;
     align-items: center;
     justify-content: center;
   }
+
+  /* Theme changes should not animate every colour on the page. */
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+  }
 }
 
-/* ── CSS Variables used by MobileNavigation ──────────────────── */
-:root {
-  --glass-bg: rgba(10, 10, 10, 0.92);
-  --glass-border: rgba(255, 255, 255, 0.08);
+/* ── Legacy class names, mapped to the theme tokens ──────────────
+   Still used by pages restyled in phase 2; removed once no rendered
+   file uses them. */
+.glass                 { background: rgb(var(--surface)); }
+.border-glass-border   { border-color: rgb(var(--line)); }
+.text-foreground       { color: rgb(var(--ink)); }
+.text-muted-foreground { color: rgb(var(--ink-3)); }
+.text-error            { color: rgb(var(--laterite)); }
+.bg-muted\/50          { background: rgb(var(--sand)); }
+.bg-error\/10          { background: rgb(var(--sand)); }
+.bg-accent\/20         { background: rgb(var(--sand)); }
+.border-accent\/30     { border-color: rgb(var(--line-2)); }
+.text-primary-foreground { color: rgb(var(--surface)); }
+
+/* ── Floating glass (dark theme only) ────────────────────────────
+   Used for the bottom bar and buttons over photos. Always a visible
+   border, and a solid fill where backdrop-filter is unsupported. */
+.float-panel {
+  background: rgb(var(--surface));
+  border: 1px solid rgb(var(--line));
+}
+@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .dark .float-panel {
+    background: rgb(var(--surface) / .78);
+    -webkit-backdrop-filter: blur(16px);
+    backdrop-filter: blur(16px);
+    border-color: rgb(var(--line-2));
+  }
 }
 
-/* Glassmorphism utilities referenced by MobileNavigation.jsx */
-.glass {
-  background: var(--glass-bg);
-  backdrop-filter: blur(24px);
-  -webkit-backdrop-filter: blur(24px);
-}
-
-.border-glass-border {
-  border-color: var(--glass-border);
-}
-
-/* Text / foreground colour tokens used by MobileNavigation */
-.text-foreground      { color: #ffffff; }
-.text-muted-foreground{ color: rgba(255,255,255,0.45); }
-.text-accent          { color: #34d399; }
-.text-error           { color: #f87171; }
-.bg-muted\/50         { background: rgba(255,255,255,0.04); }
-.bg-error\/10         { background: rgba(248,113,113,0.10); }
-.bg-accent\/20        { background: rgba(52,211,153,0.15); }
-.border-accent\/30    { border-color: rgba(52,211,153,0.30); }
-.shadow-neon          { box-shadow: 0 0 12px rgba(52,211,153,0.25); }
-.bg-gradient-to-br.from-primary { --tw-gradient-from: #34d399; }
-.text-primary-foreground { color: #000; }
-
-/* ── Scrollbar Utilities ─────────────────────────────────────── */
+/* ── Scrollbars ──────────────────────────────────────────────── */
 ::-webkit-scrollbar {
   width: 6px;
 }
-
 ::-webkit-scrollbar-track {
-  background: #000;
+  background: rgb(var(--ground));
 }
-
 ::-webkit-scrollbar-thumb {
-  background: #333;
+  background: rgb(var(--line-2));
   border-radius: 4px;
 }
-
 ::-webkit-scrollbar-thumb:hover {
-  background: #555;
+  background: rgb(var(--ink-3));
 }
 
-/* Hide scrollbar but keep scrolling (for filter bars, etc.) */
+/* Hide scrollbar but keep scrolling (filter rows). */
 .scrollbar-hide {
   -ms-overflow-style: none;
   scrollbar-width: none;
@@ -92,7 +185,6 @@
   display: none;
 }
 
-/* Custom scrollbar for modals */
 .custom-scrollbar::-webkit-scrollbar {
   width: 4px;
 }
@@ -100,11 +192,26 @@
   background: transparent;
 }
 .custom-scrollbar::-webkit-scrollbar-thumb {
-  background: rgba(255,255,255,0.15);
+  background: rgb(var(--line-2));
   border-radius: 4px;
 }
 
-/* ── Safe-area padded footer helper ─────────────────────────── */
-.pb-safe {
+/* ── Bottom padding clear of the phone's home indicator ───────── */
+.pb-notch {
   padding-bottom: max(1rem, env(safe-area-inset-bottom));
+}
+
+/* A bar fixed above the phone's bottom navigation; flush to the bottom from md. */
+.bottom-above-nav {
+  bottom: calc(88px + env(safe-area-inset-bottom));
+}
+@media (min-width: 768px) {
+  .bottom-above-nav {
+    bottom: 0;
+  }
+}
+
+/* Controls floating over a full-bleed photo, clear of the status bar. */
+.top-notch {
+  top: max(1rem, env(safe-area-inset-top));
 }
