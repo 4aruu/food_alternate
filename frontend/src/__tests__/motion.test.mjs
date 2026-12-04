@@ -23,3 +23,14 @@ test('countUpValue treats bad targets as 0', () => {
 test('prefersReducedMotion is false without a window', () => {
   assert.equal(prefersReducedMotion(), false);
 });
+
+test('reduced motion switches off every page, card, tab and theme animation', async () => {
+  const { readFileSync } = await import('node:fs');
+  const css = readFileSync(new URL('../styles/index.css', import.meta.url), 'utf8');
+  const block = css.slice(css.lastIndexOf('@media (prefers-reduced-motion: reduce)'));
+  // Same selector as the animation itself, so the override is as specific.
+  for (const selector of ['.route-enter main > :not(.reveal)', '.stagger-in > *', '.nav-pill', '.theme-thumb']) {
+    assert.ok(block.includes(selector), `reduced-motion block must cover ${selector}`);
+  }
+  assert.ok(css.includes('.route-enter main > :not(.reveal) {\n  animation: rise-in'), 'page-enter selector changed; update the reduced-motion block too');
+});

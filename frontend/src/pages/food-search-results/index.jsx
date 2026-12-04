@@ -238,7 +238,9 @@ const FoodSearchResults = () => {
         ) : isLoading ? (
           <FoodGridSkeleton count={8} />
         ) : (
-          <div className="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3 sm:gap-5">
+          // Keyed on the filters, so a new category or nutrient filter pops
+          // the cards in again; typing in search does not.
+          <div key={`${activeCategory}|${nutrientKey}`} className="stagger-in grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3 sm:gap-5">
             {/* GET /foods carries no reviewed allergen data (search must not
                 read the legacy booleans), so every card says so. */}
             {shown.map((item) => (

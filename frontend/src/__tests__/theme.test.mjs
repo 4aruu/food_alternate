@@ -4,11 +4,14 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
 import {
+  SWITCH_ORDER,
   THEME_KEY,
   THEME_COLORS,
   nextChoice,
   readChoice,
   resolveTheme,
+  switchDirection,
+  wipeClipPath,
   writeChoice,
 } from '../utils/theme.js';
 
@@ -73,4 +76,18 @@ test('tailwind uses class-based dark mode and both themes define every token', (
   const names = (text) => [...text.matchAll(/--([a-z0-9-]+):/g)].map((m) => m[1]).sort();
   assert.deepEqual(names(block('.dark')), names(block(':root')));
   assert.ok(names(block(':root')).includes('accent'));
+});
+
+test('switch order runs sun, device, moon, and the direction follows the thumb', () => {
+  assert.deepEqual([...SWITCH_ORDER], ['light', 'system', 'dark']);
+  assert.equal(switchDirection('light', 'dark'), 1);
+  assert.equal(switchDirection('system', 'dark'), 1);
+  assert.equal(switchDirection('dark', 'light'), -1);
+  assert.equal(switchDirection('dark', 'system'), -1);
+  assert.equal(switchDirection('light', 'light'), 0);
+  assert.equal(switchDirection('nonsense', 'dark'), 0);
+  // Moving right reveals the new theme from the left edge, and the reverse.
+  assert.deepEqual(wipeClipPath(1), ['inset(0 100% 0 0)', 'inset(0 0 0 0)']);
+  assert.deepEqual(wipeClipPath(-1), ['inset(0 0 0 100%)', 'inset(0 0 0 0)']);
+  assert.deepEqual(wipeClipPath(0), wipeClipPath(1));
 });

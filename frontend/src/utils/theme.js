@@ -81,3 +81,22 @@ export const subscribeChoice = (listener) => {
     query?.removeEventListener?.('change', onChange);
   };
 };
+
+// ── The sliding switch ──────────────────────────────────────────
+// Left to right: sun, follow the device, moon.
+export const SWITCH_ORDER = Object.freeze(['light', 'system', 'dark']);
+
+// 1 when the thumb moves right, -1 when it moves left, 0 when it stays.
+export const switchDirection = (from, to) => {
+  const a = SWITCH_ORDER.indexOf(from);
+  const b = SWITCH_ORDER.indexOf(to);
+  if (a < 0 || b < 0 || a === b) return 0;
+  return b > a ? 1 : -1;
+};
+
+// The new theme wipes across the screen the same way the thumb moves:
+// from the left edge when it moves right, from the right edge otherwise.
+export const wipeClipPath = (direction) =>
+  direction < 0
+    ? ['inset(0 0 0 100%)', 'inset(0 0 0 0)']
+    : ['inset(0 100% 0 0)', 'inset(0 0 0 0)'];

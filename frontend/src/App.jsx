@@ -14,6 +14,7 @@ import UserRegistration from './pages/user-registration';
 // Import Components
 import ErrorBoundary from './components/ErrorBoundary';
 import ScrollToTop from './components/ScrollToTop';
+import RouteTransition from './components/RouteTransition';
 import BackendWakeUp from './components/BackendWakeUp';
 import { AllergenProfileProvider } from './context/AllergenProfileContext';
 import { DISH_ROUTE, dishPath } from './utils/routes';
@@ -39,31 +40,33 @@ const App = () => {
         {/* Allergen profile for this visit; in memory only, never persisted. */}
         <AllergenProfileProvider>
           <ScrollToTop />
-          <Routes>
-            {/* 1. Landing Page (Home) */}
-            <Route path="/" element={<LandingPage />} />
-            <Route path="/landing-page" element={<Navigate to="/" replace />} />
+          <RouteTransition>
+            <Routes>
+              {/* 1. Landing Page (Home) */}
+              <Route path="/" element={<LandingPage />} />
+              <Route path="/landing-page" element={<Navigate to="/" replace />} />
 
-            {/* 2. The Search Grid */}
-            <Route path="/food-search-results" element={withBackend(<FoodSearchResults />)} />
+              {/* 2. The Search Grid */}
+              <Route path="/food-search-results" element={withBackend(<FoodSearchResults />)} />
 
-            {/* 3. The Comparison Tool */}
-            <Route path="/food-comparison-tool" element={withBackend(<FoodComparisonTool />)} />
+              {/* 3. The Comparison Tool */}
+              <Route path="/food-comparison-tool" element={withBackend(<FoodComparisonTool />)} />
 
-            {/* 4. A dish and what can go in its place, at its own address */}
-            <Route path={DISH_ROUTE} element={withBackend(<NutritionExplorerModal />)} />
-            <Route path="/nutrition-explorer-modal" element={<LegacyDishRoute />} />
+              {/* 4. A dish and what can go in its place, at its own address */}
+              <Route path={DISH_ROUTE} element={withBackend(<NutritionExplorerModal />)} />
+              <Route path="/nutrition-explorer-modal" element={<LegacyDishRoute />} />
 
-            {/* 5. Saved dishes and recently opened (this browser only) */}
-            <Route path="/saved" element={<SavedPage />} />
-            <Route path="/dashboard" element={<Navigate to="/saved" replace />} />
+              {/* 5. Saved dishes and recently opened (this browser only) */}
+              <Route path="/saved" element={<SavedPage />} />
+              <Route path="/dashboard" element={<Navigate to="/saved" replace />} />
 
-            {/* 6. Set up preferences (no account; nothing persisted) */}
-            <Route path="/user-registration" element={<UserRegistration />} />
+              {/* 6. Set up preferences (no account; nothing persisted) */}
+              <Route path="/user-registration" element={<UserRegistration />} />
 
-            {/* 7. 404 Fallback (Must be last) */}
-            <Route path="*" element={<NotFound />} />
-          </Routes>
+              {/* 7. 404 Fallback (Must be last) */}
+              <Route path="*" element={<NotFound />} />
+            </Routes>
+          </RouteTransition>
         </AllergenProfileProvider>
       </ErrorBoundary>
     </Router>

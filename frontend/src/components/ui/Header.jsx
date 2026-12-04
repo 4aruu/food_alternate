@@ -3,6 +3,7 @@ import { useLocation, useNavigate, Link } from 'react-router-dom';
 import Icon from '../AppIcon';
 import ThemeToggle from './ThemeToggle';
 import BottomNav, { PRIMARY_NAV } from './BottomNav';
+import useSlidingPill from './useSlidingPill';
 import DishImage from '../DishImage';
 
 import { getFoods } from '../../utils/api';
@@ -35,6 +36,9 @@ const Header = ({ hideOnPhone = false, hideSearch = false, minimal = false }) =>
 
   const searchRef = useRef(null);
   const location = useLocation();
+  const navRef = useRef(null);
+  const pillRef = useRef(null);
+  useSlidingPill(navRef, pillRef, 'header', location.pathname);
   const navigate = useNavigate();
 
   // Shared, deduplicated fetch (module-level cache in utils/api).
@@ -97,7 +101,9 @@ const Header = ({ hideOnPhone = false, hideSearch = false, minimal = false }) =>
           <Logo large={minimal} />
 
           {!minimal && (
-          <nav aria-label="Main" className="hidden md:flex items-center gap-1 ml-4">
+          <nav ref={navRef} aria-label="Main" className="relative hidden md:flex items-center gap-1 ml-4">
+            {/* One pill that slides to the current page's link. */}
+            <span ref={pillRef} aria-hidden="true" className="nav-pill rounded-full bg-surface shadow-card dark:border dark:border-line" />
             {DESKTOP_NAV.map((item) => {
               const active = location.pathname === item.path;
               return (
@@ -105,8 +111,8 @@ const Header = ({ hideOnPhone = false, hideSearch = false, minimal = false }) =>
                   key={item.path}
                   to={item.path}
                   aria-current={active ? 'page' : undefined}
-                  className={`px-4 rounded-full text-sm font-medium ${
-                    active ? 'bg-surface text-ink shadow-card dark:border dark:border-line' : 'text-ink-2 hover:text-ink'
+                  className={`relative px-4 rounded-full text-sm font-medium transition-colors duration-300 motion-reduce:transition-none ${
+                    active ? 'text-ink' : 'text-ink-2 hover:text-ink'
                   }`}
                 >
                   {item.label}

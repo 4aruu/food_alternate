@@ -230,7 +230,7 @@ const LandingPage = () => {
   );
 
   return (
-    <div className="min-h-screen bg-ground bg-page-top bg-no-repeat [background-size:100%_640px] text-ink">
+    <div className="food-pattern min-h-screen text-ink">
       <Header minimal />
 
       <main>
@@ -289,7 +289,7 @@ const LandingPage = () => {
         </section>
 
         {/* 4. What Pakaram does */}
-        <section aria-labelledby="what-heading" className="bg-surface border-y border-line">
+        <section aria-labelledby="what-heading" className="food-pattern-band border-y border-line">
           <div className={SECTION}>
             <Reveal>
               <p className={EYEBROW}>What {APP_NAME} does</p>
@@ -328,7 +328,7 @@ const LandingPage = () => {
         </section>
 
         {/* 6. Food groups, and the one link to Explore */}
-        <section aria-labelledby="groups-heading" className="bg-surface border-y border-line">
+        <section aria-labelledby="groups-heading" className="food-pattern-band border-y border-line">
           <div className={SECTION}>
             <Reveal className="flex flex-wrap items-end justify-between gap-4">
               <div>
@@ -402,7 +402,7 @@ const LandingPage = () => {
         </section>
 
         {/* 8. Compare and Saved, one link each */}
-        <section aria-labelledby="tools-heading" className="bg-surface border-y border-line">
+        <section aria-labelledby="tools-heading" className="food-pattern-band border-y border-line">
           <div className={SECTION}>
             <Reveal>
               <p className={EYEBROW}>When you&apos;ve found a few</p>
