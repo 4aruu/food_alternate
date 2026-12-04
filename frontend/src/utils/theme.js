@@ -51,7 +51,7 @@ const apply = () => {
   const theme = resolveTheme(current, darkQuery()?.matches);
   const root = document.documentElement;
   root.classList.toggle('dark', theme === 'dark');
-  root.style.colorScheme = theme;
+  root.style.colorScheme = theme === 'dark' ? 'dark' : 'only light';
   document.querySelector('meta[name="theme-color"]')?.setAttribute('content', THEME_COLORS[theme]);
 };
 
