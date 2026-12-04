@@ -9,9 +9,7 @@ import ConnectionError from '../../components/ConnectionError';
 import { getFoods, loadErrorMessage } from '../../utils/api';
 import { formatFoodNutrient, formatNutrient } from '../../utils/nutrition';
 import { NUTRITION_BASIS_NOTICE } from '../../constants/nutritionFilters';
-
-// Same cap as the compare tray on Explore.
-const COMPARE_MAX = 3;
+import { COMPARE_MAX } from '../../constants/compare';
 
 const NUTRIENTS = [
   { label: 'Calories', key: 'calories', unit: ' kcal' },

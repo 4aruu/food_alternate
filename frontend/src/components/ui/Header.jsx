@@ -13,10 +13,10 @@ const ALLERGENS_PATH = '/user-registration';
 // Desktop links; "Allergens" is the button on the right instead.
 const DESKTOP_NAV = PRIMARY_NAV.filter((item) => item.path !== ALLERGENS_PATH);
 
-export const Logo = () => (
+export const Logo = ({ large = false }) => (
   <Link to="/" className="gap-2 text-ink" aria-label={`${APP_NAME} home`}>
-    <Icon name="Leaf" size={26} strokeWidth={2.2} className="text-brand" aria-hidden="true" />
-    <span className="text-[22px] font-semibold tracking-[-0.02em]">{APP_NAME}</span>
+    <Icon name="Leaf" size={large ? 34 : 30} strokeWidth={2.2} className="text-brand" aria-hidden="true" />
+    <span className={`${large ? 'text-[28px] sm:text-[32px]' : 'text-[26px]'} font-semibold tracking-[-0.02em]`}>{APP_NAME}</span>
   </Link>
 );
 
@@ -25,7 +25,9 @@ export const Logo = () => (
 // button here. hideOnPhone: pages with a full-bleed photo (the dish page)
 // drop the bar on phones but keep the bottom navigation. hideSearch: pages
 // with their own search field (Explore) leave out the header's.
-const Header = ({ hideOnPhone = false, hideSearch = false }) => {
+// minimal: the home page, where every other page is linked once, further
+// down the story; only the logo (larger) and the theme switch show here.
+const Header = ({ hideOnPhone = false, hideSearch = false, minimal = false }) => {
   const [searchTerm, setSearchTerm] = useState('');
   const [allFoods, setAllFoods] = useState([]);
   const [suggestions, setSuggestions] = useState([]);
@@ -92,8 +94,9 @@ const Header = ({ hideOnPhone = false, hideSearch = false }) => {
     <>
       <header className={`relative z-30 ${hideOnPhone ? 'hidden md:block' : ''}`}>
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 md:h-20 flex items-center gap-4">
-          <Logo />
+          <Logo large={minimal} />
 
+          {!minimal && (
           <nav aria-label="Main" className="hidden md:flex items-center gap-1 ml-4">
             {DESKTOP_NAV.map((item) => {
               const active = location.pathname === item.path;
@@ -111,9 +114,10 @@ const Header = ({ hideOnPhone = false, hideSearch = false }) => {
               );
             })}
           </nav>
+          )}
 
           <div className="flex items-center gap-2 sm:gap-3 ml-auto">
-            <div ref={searchRef} className={`${hideSearch ? 'hidden' : 'hidden lg:block'} relative w-64`}>
+            <div ref={searchRef} className={`${hideSearch || minimal ? 'hidden' : 'hidden lg:block'} relative w-64`}>
               <Icon name="Search" size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-ink-3 pointer-events-none" aria-hidden="true" />
               <input
                 type="search"
@@ -148,6 +152,7 @@ const Header = ({ hideOnPhone = false, hideSearch = false }) => {
 
             <ThemeToggle />
 
+            {!minimal && (
             <Link
               to={ALLERGENS_PATH}
               aria-current={location.pathname === ALLERGENS_PATH ? 'page' : undefined}
@@ -155,10 +160,11 @@ const Header = ({ hideOnPhone = false, hideSearch = false }) => {
             >
               Set my allergens
             </Link>
+            )}
           </div>
         </div>
       </header>
-      <BottomNav />
+      {!minimal && <BottomNav />}
     </>
   );
 };
