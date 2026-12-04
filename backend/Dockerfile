@@ -10,8 +10,9 @@ ENV PYTHONUNBUFFERED=1
 # request.client.host to the LEFT-most X-Forwarded-For entry, which the
 # client controls — so request.client.host is SPOOFABLE and must not be
 # used for any security decision. The rate limiter is unaffected: it
-# keys on the right-most X-Forwarded-For entry itself (see
-# routers/foods.py rate_limit_key), not on request.client.host.
+# reads the X-Forwarded-For entry TRUSTED_PROXY_HOPS places from the
+# right itself (see routers/foods.py rate_limit_key), not
+# request.client.host.
 ENV FORWARDED_ALLOW_IPS=*
 
 WORKDIR /app

@@ -4,7 +4,9 @@ Kerala Food Alternatives API
 Food lookup, search, metadata and fail-closed alternatives.
 """
 
+import ipaddress
 import logging
+import os
 import time
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
@@ -44,19 +46,97 @@ from services.discovery_engine import (
 logger = logging.getLogger(__name__)
 
 
-# ── RATE-LIMIT KEY (real client IP behind Render's proxy) ───
-# Render puts every request behind its proxy, so request.client.host
-# is the proxy IP for ALL users — keying limits on it would make
-# every visitor share a single global rate-limit bucket. We read the
-# RIGHT-most X-Forwarded-For entry: that is the one appended by the
-# nearest trusted proxy (Render), so clients cannot spoof it.
+# ── RATE-LIMIT KEY (real client IP behind Cloudflare and Render) ───
+# In production every request passes through Cloudflare, then Render's
+# proxy, and each appends to X-Forwarded-For, so the app sees
+#     [anything the client wrote..., client, cloudflare-edge]
+# Entries left of the ones our proxies appended are client-controlled.
+# The right-most entry alone is the Cloudflare edge, which changes from
+# connection to connection (keying on it gave one bucket per edge, not
+# per visitor). TRUSTED_PROXY_HOPS is how many proxies append; the
+# client is the entry that many places from the right.
+DEFAULT_TRUSTED_PROXY_HOPS = 2  # Cloudflare + Render
+MAX_TRUSTED_PROXY_HOPS = 5
+UNTRUSTED_CHAIN_KEY = "untrusted-forwarding-chain"
+
+
+def parse_trusted_proxy_hops(raw: str | None) -> int:
+    """Validate TRUSTED_PROXY_HOPS; unset means Cloudflare + Render."""
+    if raw is None:
+        return DEFAULT_TRUSTED_PROXY_HOPS
+    value = raw.strip()
+    if not (value.isascii() and value.isdigit()) or int(value) > MAX_TRUSTED_PROXY_HOPS:
+        raise RuntimeError(
+            f"TRUSTED_PROXY_HOPS must be a whole number from 0 to {MAX_TRUSTED_PROXY_HOPS}, got {raw!r}"
+        )
+    return int(value)
+
+
+TRUSTED_PROXY_HOPS = parse_trusted_proxy_hops(os.getenv("TRUSTED_PROXY_HOPS"))
+
+# Each warning is logged once per process, never with an address in it.
+_warned_once: set[str] = set()
+
+
+def _warn_once(reason: str, message: str, *args) -> None:
+    if reason not in _warned_once:
+        _warned_once.add(reason)
+        logger.warning(message, *args)
+
+
+def _normalise_ip(value: str | None) -> str | None:
+    try:
+        return str(ipaddress.ip_address((value or "").strip()))
+    except ValueError:
+        return None
+
+
+def client_ip_from_chain(forwarded_for: str | None, direct_host: str | None, hops: int) -> str:
+    """The client's address, given the proxies in front of the app.
+
+    A chain that does not fit the setting goes to one shared bucket
+    (fail closed) and logs a warning, rather than trusting a guess.
+    """
+    if hops == 0:
+        return _normalise_ip(direct_host) or UNTRUSTED_CHAIN_KEY
+    entries = [entry.strip() for entry in (forwarded_for or "").split(",") if entry.strip()]
+    if len(entries) < hops:
+        _warn_once(
+            "short-chain",
+            "X-Forwarded-For has fewer entries than TRUSTED_PROXY_HOPS=%d; "
+            "rate-limiting these requests in one shared bucket",
+            hops,
+        )
+        return UNTRUSTED_CHAIN_KEY
+    client = _normalise_ip(entries[-hops])
+    if client is None:
+        _warn_once(
+            "malformed",
+            "X-Forwarded-For entry at TRUSTED_PROXY_HOPS=%d is not an IP address; "
+            "rate-limiting these requests in one shared bucket",
+            hops,
+        )
+        return UNTRUSTED_CHAIN_KEY
+    return client
+
+
 def rate_limit_key(request: Request) -> str:
-    xff = request.headers.get("x-forwarded-for")
-    if xff:
-        return xff.split(",")[-1].strip()
-    if request.client:
-        return request.client.host
-    return "unknown"
+    key = client_ip_from_chain(
+        request.headers.get("x-forwarded-for"),
+        request.client.host if request.client else None,
+        TRUSTED_PROXY_HOPS,
+    )
+    # Cloudflare also names the client it saw. A disagreement means the
+    # setting does not match the proxies in front of the app.
+    cloudflare = request.headers.get("cf-connecting-ip")
+    if cloudflare and key != UNTRUSTED_CHAIN_KEY and _normalise_ip(cloudflare) != key:
+        _warn_once(
+            "cf-mismatch",
+            "Rate-limit key differs from CF-Connecting-IP; "
+            "TRUSTED_PROXY_HOPS=%d may not match the proxies in front of the app",
+            TRUSTED_PROXY_HOPS,
+        )
+    return key
 
 
 limiter = Limiter(key_func=rate_limit_key)
