@@ -124,3 +124,47 @@ def test_one_visitor_through_changing_edges_hits_the_limit(client, monkeypatch):
     assert statuses == [200] * 30 + [429]
     other = client.get("/foods/", headers={"X-Forwarded-For": chain(client=OTHER_CLIENT)})
     assert other.status_code == 200, "another visitor has their own bucket"
+
+
+# ── Diagnostic: which entry is the visitor? (never the addresses) ──
+@pytest.mark.parametrize("header, cloudflare, expected", [
+    (chain(), CLIENT, "X-Forwarded-For has 2 entries; CF-Connecting-IP is entry 2 from the right"),
+    (f"{CLIENT}, 104.16.0.1, 10.1.2.3", CLIENT, "X-Forwarded-For has 3 entries; CF-Connecting-IP is entry 3 from the right"),
+    (chain(), OTHER_CLIENT, "X-Forwarded-For has 2 entries; CF-Connecting-IP matches no entry"),
+    (chain(), None, "X-Forwarded-For has 2 entries; CF-Connecting-IP is absent"),
+    (None, CLIENT, "X-Forwarded-For has 0 entries; CF-Connecting-IP matches no entry"),
+])
+def test_describe_proxy_chain(header, cloudflare, expected):
+    headers = {k: v for k, v in {"x-forwarded-for": header, "cf-connecting-ip": cloudflare}.items() if v is not None}
+    shape = foods.describe_proxy_chain(headers)
+    assert shape.startswith(expected)
+    assert CLIENT not in shape and OTHER_CLIENT not in shape and "104.16" not in shape
+
+
+def test_describe_lists_header_names_only():
+    headers = {"x-forwarded-for": chain(), "cf-connecting-ip": CLIENT, "true-client-ip": CLIENT, "x-real-ip": CLIENT, "accept": "*/*"}
+    shape = foods.describe_proxy_chain(headers)
+    assert shape.endswith("headers present: cf-connecting-ip, true-client-ip, x-forwarded-for, x-real-ip")
+    assert CLIENT not in shape
+
+
+def test_the_chain_shape_is_logged_once_per_process(client, caplog, monkeypatch):
+    monkeypatch.setattr(foods, "TRUSTED_PROXY_HOPS", 2)
+    headers = {"X-Forwarded-For": f"{CLIENT}, 104.16.0.1, 10.1.2.3", "CF-Connecting-IP": CLIENT}
+    with caplog.at_level(logging.INFO, logger=foods.logger.name):
+        client.get("/foods/", headers=headers)
+        client.get("/foods/", headers=headers)
+    shapes = [r.getMessage() for r in caplog.records if r.getMessage().startswith("Proxy chain:")]
+    assert shapes == [
+        "Proxy chain: X-Forwarded-For has 3 entries; CF-Connecting-IP is entry 3 from the right; "
+        "headers present: cf-connecting-ip, x-forwarded-for"
+    ]
+    mismatch = [r.getMessage() for r in caplog.records if "differs from CF-Connecting-IP" in r.getMessage()]
+    assert len(mismatch) == 1 and "entry 3 from the right" in mismatch[0]
+    assert CLIENT not in caplog.text and "10.1.2.3" not in caplog.text
+
+
+def test_no_shape_line_without_forwarding_headers(client, caplog):
+    with caplog.at_level(logging.INFO, logger=foods.logger.name):
+        client.get("/foods/")
+    assert not [r for r in caplog.records if r.getMessage().startswith("Proxy chain:")]

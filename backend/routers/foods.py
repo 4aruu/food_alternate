@@ -120,20 +120,51 @@ def client_ip_from_chain(forwarded_for: str | None, direct_host: str | None, hop
     return client
 
 
+_CLIENT_IP_HEADERS = ("cf-connecting-ip", "forwarded", "true-client-ip", "x-forwarded-for", "x-real-ip")
+
+
+def _cloudflare_position(headers) -> str:
+    cloudflare = headers.get("cf-connecting-ip")
+    if cloudflare is None:
+        return "CF-Connecting-IP is absent"
+    target = _normalise_ip(cloudflare)
+    entries = [entry.strip() for entry in (headers.get("x-forwarded-for") or "").split(",") if entry.strip()]
+    for position, entry in enumerate(reversed(entries), start=1):
+        if target is not None and _normalise_ip(entry) == target:
+            return f"CF-Connecting-IP is entry {position} from the right"
+    return "CF-Connecting-IP matches no entry"
+
+
+def describe_proxy_chain(headers) -> str:
+    """The shape of the forwarding headers: counts, positions and header
+    names only, never an address. Tells which TRUSTED_PROXY_HOPS is right."""
+    entries = [entry for entry in (headers.get("x-forwarded-for") or "").split(",") if entry.strip()]
+    present = ", ".join(name for name in _CLIENT_IP_HEADERS if headers.get(name) is not None)
+    return (
+        f"X-Forwarded-For has {len(entries)} entries; {_cloudflare_position(headers)}; "
+        f"headers present: {present or 'none'}"
+    )
+
+
 def rate_limit_key(request: Request) -> str:
+    headers = request.headers
     key = client_ip_from_chain(
-        request.headers.get("x-forwarded-for"),
+        headers.get("x-forwarded-for"),
         request.client.host if request.client else None,
         TRUSTED_PROXY_HOPS,
     )
+    if "proxy-chain" not in _warned_once and any(headers.get(name) is not None for name in _CLIENT_IP_HEADERS):
+        _warned_once.add("proxy-chain")
+        logger.info("Proxy chain: %s", describe_proxy_chain(headers))
     # Cloudflare also names the client it saw. A disagreement means the
     # setting does not match the proxies in front of the app.
-    cloudflare = request.headers.get("cf-connecting-ip")
+    cloudflare = headers.get("cf-connecting-ip")
     if cloudflare and key != UNTRUSTED_CHAIN_KEY and _normalise_ip(cloudflare) != key:
         _warn_once(
             "cf-mismatch",
-            "Rate-limit key differs from CF-Connecting-IP; "
+            "Rate-limit key differs from CF-Connecting-IP (%s); "
             "TRUSTED_PROXY_HOPS=%d may not match the proxies in front of the app",
+            _cloudflare_position(headers),
             TRUSTED_PROXY_HOPS,
         )
     return key
