@@ -38,6 +38,8 @@ services:
       ALLOWED_ORIGINS: ${ALLOWED_ORIGINS:-http://localhost:4028}
       # Comma-separated list of valid Host header values
       ALLOWED_HOSTS: ${ALLOWED_HOSTS:-localhost,127.0.0.1}
+      # Proxies that append to X-Forwarded-For: only the frontend's nginx here
+      TRUSTED_PROXY_HOPS: 1
     # SECURITY: Backend NOT exposed to host — Nginx proxies /api/* internally.
     # ports:
     #   - "127.0.0.1:8000:8000"

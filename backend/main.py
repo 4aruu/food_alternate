@@ -44,10 +44,10 @@ logging.basicConfig(level=logging.INFO, handlers=[_handler])
 logger = logging.getLogger(__name__)
 
 # ── Rate Limiter ──────────────────────────────────────────────
-# KEY INSIGHT: behind Render's proxy, request.client.host is the proxy
-# IP for EVERY visitor — keying on it makes all users share ONE global
-# bucket. rate_limit_key reads the right-most X-Forwarded-For entry
-# (appended by Render's proxy, unspoofable) so limits are per-user.
+# Behind Cloudflare and Render, request.client.host is not the visitor.
+# rate_limit_key reads the X-Forwarded-For entry TRUSTED_PROXY_HOPS
+# places from the right (the one Cloudflare appends), so limits are per
+# visitor and entries a client writes itself are ignored.
 limiter = Limiter(key_func=foods.rate_limit_key, default_limits=["60/minute"])
 
 # ── Startup (lifespan) ────────────────────────────────────────
