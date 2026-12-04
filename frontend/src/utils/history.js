@@ -23,7 +23,10 @@ export const addToHistory = (foodItem) => {
 export const getHistory = () => {
   try {
     const parsed = JSON.parse(localStorage.getItem(HISTORY_KEY) || '[]');
-    return Array.isArray(parsed) ? parsed.filter((item) => item && typeof item.name === 'string') : [];
+    // Entries open a dish by id, so one without a positive integer id is dropped.
+    return Array.isArray(parsed)
+      ? parsed.filter((item) => item && typeof item.name === 'string' && Number.isInteger(item.id) && item.id > 0)
+      : [];
   } catch (e) {
     return [];
   }

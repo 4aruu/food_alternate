@@ -10,9 +10,10 @@ import { addToHistory } from '../../utils/history';
 import { APP_NAME } from '../../constants/brand';
 import { FOCUS_RING, PRESSED_CHIP } from '../../constants/chipStyles';
 
-import { getFoods } from '../../utils/api';
+import { getFoods, loadErrorMessage } from '../../utils/api';
 import { passesNutrientFilter } from '../../utils/nutrition';
 import { NUTRITION_BASIS_NOTICE, SEARCH_NUTRIENT_FILTERS } from '../../constants/nutritionFilters';
+import { dishPath } from '../../utils/routes';
 
 // Compare is an action: 2 to 3 selected dishes open the comparison view.
 const COMPARE_MIN = 2;
@@ -61,7 +62,7 @@ const FoodSearchResults = () => {
   const [category, setCategory] = useState(ALL);
   const [nutrientKey, setNutrientKey] = useState(null);
   const [isLoading, setIsLoading] = useState(true);
-  const [hasError, setHasError] = useState(false);
+  const [hasError, setHasError] = useState(null); // the error, when loading failed
   const [searchTerm, setSearchTerm] = useState('');
   const [visible, setVisible] = useState(PAGE_SIZE);
   const [compareFoods, setCompareFoods] = useState([]);
@@ -69,14 +70,14 @@ const FoodSearchResults = () => {
   // 1. Fetch from the backend (shared, deduplicated module-level cache).
   const fetchData = useCallback(async () => {
     setIsLoading(true);
-    setHasError(false);
+    setHasError(null);
     try {
       const data = await getFoods();
       setAllFoods(data);
       setIsLoading(false);
     } catch (error) {
-      console.error('Error fetching foods:', error);
-      setHasError(true);
+      console.error('Error fetching foods:', error?.status);
+      setHasError(error);
       setIsLoading(false);
     }
   }, []);
@@ -157,7 +158,7 @@ const FoodSearchResults = () => {
 
   const openFood = (item) => {
     addToHistory(item);
-    navigate('/nutrition-explorer-modal', { state: { food: item } });
+    navigate(dishPath(item.id), { state: { food: item } });
   };
 
   const isInCompare = (item) => compareFoods.some(f => f.id === item.id);
@@ -231,7 +232,7 @@ const FoodSearchResults = () => {
 
         {hasError ? (
           <ConnectionError
-            message="Couldn't load dishes. The server may be waking up; give it a moment."
+            message={loadErrorMessage(hasError)}
             onRetry={fetchData}
           />
         ) : isLoading ? (

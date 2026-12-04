@@ -118,3 +118,33 @@ export async function getAlternatives(foodId, profile, healthGoals = [], limit) 
   const { path, options } = buildAlternativesRequest(foodId, profile, healthGoals, limit);
   return apiFetch(path, options);
 }
+
+/**
+ * What to tell people when a request fails, from the error apiFetch threw.
+ * 503 is what the backend answers while its database is unreachable; a
+ * timeout (408) or a network error means the server itself didn't answer.
+ */
+export const LOAD_ERROR_MESSAGES = Object.freeze({
+  databaseOffline: 'The dish database is offline right now. Try again in a few minutes.',
+  busy: 'Too many requests just now. Wait a few seconds and try again.',
+  noAnswer: "The server didn't answer. It may be waking up after a quiet spell; give it a minute.",
+  failed: "Something went wrong loading this. Try again.",
+});
+
+export function loadErrorMessage(err) {
+  const status = err?.status;
+  if (status === 503) return LOAD_ERROR_MESSAGES.databaseOffline;
+  if (status === 429) return LOAD_ERROR_MESSAGES.busy;
+  if (status === 408 || status === undefined) return LOAD_ERROR_MESSAGES.noAnswer;
+  return LOAD_ERROR_MESSAGES.failed;
+}
+
+/**
+ * Read a GET /health response: 'ready' (200), 'databaseOffline' (503 with
+ * database "unreachable") or 'unavailable' (anything else).
+ */
+export function healthState(status, body) {
+  if (status === 200) return 'ready';
+  if (status === 503 && body?.database === 'unreachable') return 'databaseOffline';
+  return 'unavailable';
+}

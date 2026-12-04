@@ -6,9 +6,10 @@ import FoodCard from '../../components/FoodCard';
 import DishImage from '../../components/DishImage';
 import { FoodCardSkeleton } from '../../components/FoodGridSkeleton';
 import ConnectionError from '../../components/ConnectionError';
-import { getFoods } from '../../utils/api';
+import { getFoods, loadErrorMessage } from '../../utils/api';
 import { addToHistory, clearHistory, getHistory, getTimeAgo } from '../../utils/history';
 import { clearSaved, getSaved, getServerSaved, subscribeSaved } from '../../utils/saved';
+import { dishPath } from '../../utils/routes';
 
 const GRID = 'grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3 sm:gap-5';
 
@@ -18,16 +19,16 @@ const SavedPage = () => {
   const savedIds = useSyncExternalStore(subscribeSaved, getSaved, getServerSaved);
 
   const [allFoods, setAllFoods] = useState(null);
-  const [loadError, setLoadError] = useState(false);
+  const [loadError, setLoadError] = useState(null); // the error, when loading failed
   const [history, setHistory] = useState(() => getHistory());
 
   const loadFoods = useCallback(() => {
-    setLoadError(false);
+    setLoadError(null);
     getFoods()
       .then((data) => setAllFoods(data))
       .catch((err) => {
-        console.error('Failed to load foods', err);
-        setLoadError(true);
+        console.error('Failed to load foods', err?.status);
+        setLoadError(err);
       });
   }, []);
 
@@ -38,7 +39,7 @@ const SavedPage = () => {
 
   const openFood = (food) => {
     addToHistory(food);
-    navigate('/nutrition-explorer-modal', { state: { food } });
+    navigate(dishPath(food.id), { state: { food } });
   };
 
   const byId = new Map((allFoods || []).map((f) => [f.id, f]));
@@ -90,7 +91,7 @@ const SavedPage = () => {
           )}
 
           {savedIds.length > 0 && loadError && (
-            <ConnectionError compact message="Couldn't load your saved dishes. The server may be waking up." onRetry={loadFoods} />
+            <ConnectionError compact message={loadErrorMessage(loadError)} onRetry={loadFoods} />
           )}
 
           {savedIds.length > 0 && !loadError && allFoods === null && (
