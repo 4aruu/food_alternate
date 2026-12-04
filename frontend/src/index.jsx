@@ -1,7 +1,8 @@
-import React from "react";
+import React, { useEffect } from "react";
 import { createRoot } from "react-dom/client";
 import App from "./App";
 import { clearLegacyStorage } from "./utils/legacyStorage";
+import { dismissSplash } from "./utils/splash";
 
 import "./styles/index.css";
 
@@ -16,11 +17,20 @@ try {
 }
 clearLegacyStorage(browserStorage);
 
+// Once the first page has drawn, the opening screen (index.html) can go.
+const SplashGate = () => {
+  useEffect(() => {
+    dismissSplash();
+  }, []);
+  return null;
+};
+
 const container = document.getElementById("root");
 const root = createRoot(container);
 
 root.render(
   <React.StrictMode>
     <App />
+    <SplashGate />
   </React.StrictMode>
 );

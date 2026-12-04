@@ -101,7 +101,7 @@ const SavedPage = () => {
           )}
 
           {savedFoods.length > 0 && (
-            <div className={GRID}>
+            <div className={`stagger-in ${GRID}`}>
               {savedFoods.map((food) => (
                 <FoodCard key={food.id} food={food} onOpen={() => openFood(food)} />
               ))}

@@ -240,3 +240,102 @@
   .word-in { animation: none; }
   .photo-zoom, .group:hover .photo-zoom { transition: none; transform: none; }
 }
+
+/* ── Faint food drawings behind the landing page ──────────────────
+   The opening screen's pattern (index.html, #splash), a little fainter
+   because text sits on it. Page background and full-width bands only;
+   cards keep a plain surface. */
+:root { --food-pattern: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240' viewBox='0 0 240 240'%3E%3Cg fill='none' stroke='%233B2A22' stroke-opacity='.05' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M18 58 H66 A24 18 0 0 1 18 58 Z'/%3E%3Cpath d='M30 50 q-5 -7 0 -13 q5 -7 0 -13'/%3E%3Cpath d='M42 50 q-5 -7 0 -13 q5 -7 0 -13'/%3E%3Cpath d='M54 50 q-5 -7 0 -13 q5 -7 0 -13'/%3E%3Cpath d='M118 74 Q158 14 226 22 Q192 76 118 74 Z'/%3E%3Cpath d='M121 72 L224 23'/%3E%3Cpath d='M150 58 l8 -20'/%3E%3Cpath d='M172 47 l10 -18'/%3E%3Cpath d='M194 36 l8 -12'/%3E%3Cpath d='M150 58 l18 4'/%3E%3Cpath d='M172 47 l18 4'/%3E%3Cpath d='M22 168 q30 42 74 20 q-32 4 -54 -24 z'/%3E%3Cpath d='M22 168 q-5 -9 3 -16'/%3E%3Cpath d='M158 176 a24 24 0 1 0 48 0 a24 24 0 1 0 -48 0'/%3E%3Cpath d='M165 176 a17 17 0 1 0 34 0 a17 17 0 1 0 -34 0'/%3E%3Cpath d='M108 112 a9 13 0 1 0 18 0 a9 13 0 1 0 -18 0'/%3E%3Cpath d='M117 125 L117 160'/%3E%3Cpath d='M196 110 L236 96'/%3E%3Cpath d='M206 106 q4 -12 14 -10 q-2 10 -14 10'/%3E%3Cpath d='M220 101 q4 -12 14 -10 q-2 10 -14 10'/%3E%3Cpath d='M206 106 q6 10 16 6 q-6 -8 -16 -6'/%3E%3Cpath d='M80 120 a3 3 0 1 0 6 0 a3 3 0 1 0 -6 0'/%3E%3Cpath d='M90 132 a3 3 0 1 0 6 0 a3 3 0 1 0 -6 0'/%3E%3Cpath d='M76 136 a3 3 0 1 0 6 0 a3 3 0 1 0 -6 0'/%3E%3Cpath d='M40 222 a3 3 0 1 0 6 0 a3 3 0 1 0 -6 0'/%3E%3Cpath d='M128 214 a3 3 0 1 0 6 0 a3 3 0 1 0 -6 0'/%3E%3C/g%3E%3C/svg%3E"); }
+.dark { --food-pattern: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240' viewBox='0 0 240 240'%3E%3Cg fill='none' stroke='%23F7F5F2' stroke-opacity='.045' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M18 58 H66 A24 18 0 0 1 18 58 Z'/%3E%3Cpath d='M30 50 q-5 -7 0 -13 q5 -7 0 -13'/%3E%3Cpath d='M42 50 q-5 -7 0 -13 q5 -7 0 -13'/%3E%3Cpath d='M54 50 q-5 -7 0 -13 q5 -7 0 -13'/%3E%3Cpath d='M118 74 Q158 14 226 22 Q192 76 118 74 Z'/%3E%3Cpath d='M121 72 L224 23'/%3E%3Cpath d='M150 58 l8 -20'/%3E%3Cpath d='M172 47 l10 -18'/%3E%3Cpath d='M194 36 l8 -12'/%3E%3Cpath d='M150 58 l18 4'/%3E%3Cpath d='M172 47 l18 4'/%3E%3Cpath d='M22 168 q30 42 74 20 q-32 4 -54 -24 z'/%3E%3Cpath d='M22 168 q-5 -9 3 -16'/%3E%3Cpath d='M158 176 a24 24 0 1 0 48 0 a24 24 0 1 0 -48 0'/%3E%3Cpath d='M165 176 a17 17 0 1 0 34 0 a17 17 0 1 0 -34 0'/%3E%3Cpath d='M108 112 a9 13 0 1 0 18 0 a9 13 0 1 0 -18 0'/%3E%3Cpath d='M117 125 L117 160'/%3E%3Cpath d='M196 110 L236 96'/%3E%3Cpath d='M206 106 q4 -12 14 -10 q-2 10 -14 10'/%3E%3Cpath d='M220 101 q4 -12 14 -10 q-2 10 -14 10'/%3E%3Cpath d='M206 106 q6 10 16 6 q-6 -8 -16 -6'/%3E%3Cpath d='M80 120 a3 3 0 1 0 6 0 a3 3 0 1 0 -6 0'/%3E%3Cpath d='M90 132 a3 3 0 1 0 6 0 a3 3 0 1 0 -6 0'/%3E%3Cpath d='M76 136 a3 3 0 1 0 6 0 a3 3 0 1 0 -6 0'/%3E%3Cpath d='M40 222 a3 3 0 1 0 6 0 a3 3 0 1 0 -6 0'/%3E%3Cpath d='M128 214 a3 3 0 1 0 6 0 a3 3 0 1 0 -6 0'/%3E%3C/g%3E%3C/svg%3E"); }
+
+.food-pattern {
+  background-color: rgb(var(--ground));
+  background-image: var(--food-pattern), linear-gradient(180deg, rgb(var(--top-from)) 0%, rgb(var(--ground)) 100%);
+  background-repeat: repeat, no-repeat;
+  background-size: 240px 240px, 100% 640px;
+}
+.food-pattern-band {
+  background-color: rgb(var(--surface));
+  background-image: var(--food-pattern);
+  background-size: 240px 240px;
+}
+
+/* ── Motion between pages, tabs and themes ────────────────────────
+   Transform and opacity only. Reduced motion: none of it runs. */
+
+/* A new page's sections rise in, one after another. The landing page's
+   scroll reveals keep their own motion. */
+@keyframes rise-in {
+  from { opacity: 0; transform: translateY(14px) scale(0.985); }
+  to   { opacity: 1; transform: none; }
+}
+.route-enter main > :not(.reveal) {
+  animation: rise-in 0.5s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+.route-enter main > :nth-child(2) { animation-delay: 60ms; }
+.route-enter main > :nth-child(3) { animation-delay: 120ms; }
+.route-enter main > :nth-child(4) { animation-delay: 170ms; }
+.route-enter main > :nth-child(n+5) { animation-delay: 210ms; }
+
+/* Cards pop in when a filter or a result set changes. */
+@keyframes pop-in {
+  from { opacity: 0; transform: translateY(10px) scale(0.97); }
+  to   { opacity: 1; transform: none; }
+}
+.stagger-in > * { animation: pop-in 0.42s cubic-bezier(0.22, 1, 0.36, 1) backwards; }
+.stagger-in > :nth-child(2) { animation-delay: 35ms; }
+.stagger-in > :nth-child(3) { animation-delay: 70ms; }
+.stagger-in > :nth-child(4) { animation-delay: 105ms; }
+.stagger-in > :nth-child(5) { animation-delay: 140ms; }
+.stagger-in > :nth-child(6) { animation-delay: 175ms; }
+.stagger-in > :nth-child(7) { animation-delay: 210ms; }
+.stagger-in > :nth-child(8) { animation-delay: 245ms; }
+.stagger-in > :nth-child(n+9) { animation-delay: 280ms; }
+
+/* The menu pill: placed by useSlidingPill, slides between tabs. */
+.nav-pill {
+  position: absolute;
+  top: 0;
+  left: 0;
+  opacity: 0;
+  pointer-events: none;
+  transform-origin: 0 0;
+  transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s ease;
+}
+
+/* The theme switch's thumb. */
+.theme-thumb { transition: transform 0.45s cubic-bezier(0.65, 0, 0.35, 1); }
+
+/* Theme wipe (browsers with view transitions): the new theme is revealed by
+   a clip-path animation started in ThemeToggle, over the old one. */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+/* Theme fade (browsers without view transitions), for one change only. */
+.theme-fade,
+.theme-fade *,
+.theme-fade *::before,
+.theme-fade *::after {
+  transition-property: background-color, border-color, color, fill, stroke, box-shadow, transform !important;
+  transition-duration: 0.4s !important;
+  transition-timing-function: ease !important;
+}
+
+/* First visit: the page flows in from the right as the opening screen
+   (index.html, #splash) flows off to the left. */
+@keyframes intro-in {
+  from { opacity: 0; transform: translateX(8vw); }
+  to   { opacity: 1; transform: none; }
+}
+.intro-enter main { animation: intro-in 0.95s cubic-bezier(0.22, 1, 0.36, 1) 0.1s backwards; }
+
+@media (prefers-reduced-motion: reduce) {
+  .intro-enter main,
+  .route-enter main > :not(.reveal),
+  .stagger-in > * { animation: none; }
+  .nav-pill,
+  .theme-thumb { transition: none; }
+}

@@ -481,7 +481,7 @@ const NutritionExplorerModal = () => {
                   )}
 
                   {resultCount > 0 && (
-                    <ul className="mt-4 grid sm:grid-cols-2 gap-3">
+                    <ul className="stagger-in mt-4 grid sm:grid-cols-2 gap-3">
                       {alternatives.results.map((result) => (
                         <AltCard
                           key={result.food.id}
