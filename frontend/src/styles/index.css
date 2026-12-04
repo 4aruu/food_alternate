@@ -215,3 +215,28 @@
 .top-notch {
   top: max(1rem, env(safe-area-inset-top));
 }
+
+/* ── Scroll reveal and the hero's rotating dish name ─────────────
+   Opacity and transform only. Reduced motion: no movement at all. */
+.reveal {
+  opacity: 0;
+  transform: translateY(18px);
+  transition: opacity 0.6s ease, transform 0.7s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.reveal.is-shown { opacity: 1; transform: none; }
+
+@keyframes word-in {
+  from { opacity: 0; transform: translateY(0.3em); }
+  to   { opacity: 1; transform: none; }
+}
+.word-in { animation: word-in 0.55s cubic-bezier(0.22, 1, 0.36, 1); }
+
+/* Dish photos zoom a little under the pointer; the frame stays put. */
+.photo-zoom { transition: transform 0.5s cubic-bezier(0.22, 1, 0.36, 1); }
+.group:hover .photo-zoom { transform: scale(1.04); }
+
+@media (prefers-reduced-motion: reduce) {
+  .reveal { opacity: 1; transform: none; transition: none; }
+  .word-in { animation: none; }
+  .photo-zoom, .group:hover .photo-zoom { transition: none; transform: none; }
+}

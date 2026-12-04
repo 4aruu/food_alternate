@@ -14,10 +14,10 @@ import { getFoods, loadErrorMessage } from '../../utils/api';
 import { passesNutrientFilter } from '../../utils/nutrition';
 import { NUTRITION_BASIS_NOTICE, SEARCH_NUTRIENT_FILTERS } from '../../constants/nutritionFilters';
 import { dishPath } from '../../utils/routes';
+import { COMPARE_MAX } from '../../constants/compare';
 
 // Compare is an action: 2 to 3 selected dishes open the comparison view.
 const COMPARE_MIN = 2;
-const COMPARE_MAX = 3;
 // Dishes shown at first and added by each "Show more".
 const PAGE_SIZE = 24;
 const ALL = 'All';
