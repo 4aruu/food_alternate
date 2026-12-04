@@ -6,7 +6,7 @@ import Tag from '../../components/ui/Tag';
 import DishImage from '../../components/DishImage';
 import ConnectionError from '../../components/ConnectionError';
 
-import { getFoods } from '../../utils/api';
+import { getFoods, loadErrorMessage } from '../../utils/api';
 import { formatFoodNutrient, formatNutrient } from '../../utils/nutrition';
 import { NUTRITION_BASIS_NOTICE } from '../../constants/nutritionFilters';
 
@@ -113,17 +113,17 @@ const FoodComparisonTool = () => {
   const [allFoods, setAllFoods] = useState([]);
   const [comparedFoods, setComparedFoods] = useState([]);
   const [isDialogOpen, setIsDialogOpen] = useState(false);
-  const [hasError, setHasError] = useState(false);
+  const [hasError, setHasError] = useState(null); // the error, when loading failed
 
   const fetchFoods = useCallback(async () => {
-    setHasError(false);
+    setHasError(null);
     try {
       // Shared, deduplicated fetch (module-level cache)
       const data = await getFoods();
       setAllFoods(data);
     } catch (err) {
-      console.error('Failed to load foods', err);
-      setHasError(true);
+      console.error('Failed to load foods', err?.status);
+      setHasError(err);
     }
   }, []);
 
@@ -201,7 +201,7 @@ const FoodComparisonTool = () => {
 
         {hasError && (
           <div className="mb-6">
-            <ConnectionError compact message="Couldn't load dishes. The server may be waking up." onRetry={fetchFoods} />
+            <ConnectionError compact message={loadErrorMessage(hasError)} onRetry={fetchFoods} />
           </div>
         )}
 

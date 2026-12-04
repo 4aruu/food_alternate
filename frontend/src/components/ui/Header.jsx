@@ -7,6 +7,7 @@ import DishImage from '../DishImage';
 
 import { getFoods } from '../../utils/api';
 import { APP_NAME } from '../../constants/brand';
+import { dishPath } from '../../utils/routes';
 
 const ALLERGENS_PATH = '/user-registration';
 // Desktop links; "Allergens" is the button on the right instead.
@@ -84,7 +85,7 @@ const Header = ({ hideOnPhone = false, hideSearch = false }) => {
   const handleSuggestionClick = (food) => {
     setSearchTerm(food.name);
     setShowDropdown(false);
-    navigate('/nutrition-explorer-modal', { state: { food } });
+    navigate(dishPath(food.id), { state: { food } });
   };
 
   return (

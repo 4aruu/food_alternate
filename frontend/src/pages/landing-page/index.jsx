@@ -5,11 +5,12 @@ import Icon from '../../components/AppIcon';
 import Tag from '../../components/ui/Tag';
 import FoodCard from '../../components/FoodCard';
 import { FoodCardSkeleton } from '../../components/FoodGridSkeleton';
-import { getFoods } from '../../utils/api';
+import { getFoods, loadErrorMessage } from '../../utils/api';
 import { addToHistory } from '../../utils/history';
 import { APP_NAME } from '../../constants/brand';
 import { CATEGORIES } from '../../constants/categories';
 import { DISCLAIMER } from '../../constants/nutritionFilters';
+import { dishPath } from '../../utils/routes';
 
 const PAGE = 'max-w-7xl mx-auto px-4 sm:px-6 lg:px-8';
 const FEATURED_COUNT = 8;
@@ -130,20 +131,20 @@ const ExampleCard = ({ onOpenDish }) => {
 const LandingPage = () => {
   const navigate = useNavigate();
   const [foods, setFoods] = useState(null); // null while loading
-  const [failed, setFailed] = useState(false);
+  const [failed, setFailed] = useState(null); // the error, when loading failed
 
   // Never blocks the page: the hero renders at once, dishes fill in after.
   useEffect(() => {
     let cancelled = false;
     getFoods()
       .then((data) => { if (!cancelled) setFoods(data); })
-      .catch(() => { if (!cancelled) setFailed(true); });
+      .catch((err) => { if (!cancelled) setFailed(err); });
     return () => { cancelled = true; };
   }, []);
 
   const openFood = (food) => {
     addToHistory(food);
-    navigate('/nutrition-explorer-modal', { state: { food } });
+    navigate(dishPath(food.id), { state: { food } });
   };
 
   const openExample = () => {
@@ -183,7 +184,7 @@ const LandingPage = () => {
           </div>
           {failed ? (
             <p className="rounded-card border border-line bg-surface p-5 text-ink-2">
-              Dishes couldn&apos;t load right now. The server may be waking up.{' '}
+              {loadErrorMessage(failed)}{' '}
               <Link to="/food-search-results" className="min-h-0 font-medium text-accent underline underline-offset-4">Try the dish list</Link>
             </p>
           ) : (

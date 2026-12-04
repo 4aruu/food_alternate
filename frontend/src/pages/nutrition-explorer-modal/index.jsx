@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import Icon from '../../components/AppIcon';
 import Header from '../../components/ui/Header';
 import Tag from '../../components/ui/Tag';
@@ -8,7 +8,8 @@ import DishImage from '../../components/DishImage';
 import ConnectionError from '../../components/ConnectionError';
 import { addToHistory } from '../../utils/history';
 
-import { getAlternatives, getFoods } from '../../utils/api';
+import { getAlternatives, getFoods, loadErrorMessage } from '../../utils/api';
+import { dishPath, parseDishId } from '../../utils/routes';
 import { useAllergenProfile } from '../../context/AllergenProfileContext';
 import { isProfileConfigured } from '../../utils/allergenProfile';
 import { allergenDisplay, displayStateLabel, legacyAllergenDisplay } from '../../utils/allergenStatus';
@@ -216,9 +217,15 @@ const SideBySide = ({ dish, alternative }) => (
 const NutritionExplorerModal = () => {
   const navigate = useNavigate();
   const location = useLocation();
-  const passedFood = location.state?.food;
+  const dishId = parseDishId(useParams().id);
+  // A dish passed by the page that opened it paints at once; the address is
+  // what counts, so a mismatched one is ignored.
+  const passedFood = location.state?.food?.id === dishId ? location.state.food : null;
 
-  const [foodItem, setFoodItem] = useState(passedFood || null);
+  const [foodItem, setFoodItem] = useState(passedFood);
+  const [loadStatus, setLoadStatus] = useState(passedFood ? 'ready' : 'loading'); // loading | ready | notFound | error
+  const [loadError, setLoadError] = useState(null);
+  const [loadAttempt, setLoadAttempt] = useState(0);
 
   const { profile, dispatch } = useAllergenProfile();
   const profileConfigured = isProfileConfigured(profile);
@@ -227,16 +234,46 @@ const NutritionExplorerModal = () => {
   const [allFoods, setAllFoods] = useState([]);
   const [alternatives, setAlternatives] = useState(null);
   const [altStatus, setAltStatus] = useState('idle'); // idle | loading | ready | error
+  const [altError, setAltError] = useState(null);
   const [retryCount, setRetryCount] = useState(0);
   const [tableId, setTableId] = useState(null);
 
-  // 1. Full food list, used only to open a result with all its details
-  //    (shared, deduplicated fetch — module-level cache)
+  // 1. The dish named in the address, with all its details, from the full
+  //    food list (shared, deduplicated fetch — module-level cache). The list
+  //    is also used to open a result with all its details.
   useEffect(() => {
+    setTableId(null);
+    if (dishId === null) {
+      setFoodItem(null);
+      setLoadStatus('notFound');
+      return undefined;
+    }
+    const fromState = location.state?.food?.id === dishId ? location.state.food : null;
+    setFoodItem(fromState);
+    setLoadStatus(fromState ? 'ready' : 'loading');
+    let cancelled = false;
     getFoods()
-      .then(data => setAllFoods(data))
-      .catch(err => console.error('Failed to load foods', err));
-  }, []);
+      .then((data) => {
+        if (cancelled) return;
+        setAllFoods(data);
+        const full = data.find((f) => f.id === dishId);
+        if (full) {
+          setFoodItem(full);
+          setLoadStatus('ready');
+        } else if (!fromState) {
+          setLoadStatus('notFound');
+        }
+      })
+      .catch((err) => {
+        if (cancelled) return;
+        console.error('Failed to load foods', err?.status);
+        if (!fromState) {
+          setLoadError(err);
+          setLoadStatus('error');
+        }
+      });
+    return () => { cancelled = true; };
+  }, [dishId, location.state, loadAttempt]);
 
   // 2. Ask the server for alternatives. Nothing is requested until the
   //    allergen profile is configured.
@@ -259,6 +296,7 @@ const NutritionExplorerModal = () => {
         if (cancelled) return;
         console.error('Failed to load alternatives', err?.status);
         setAlternatives(null);
+        setAltError(err);
         setAltStatus('error');
       });
     return () => { cancelled = true; };
@@ -270,32 +308,44 @@ const NutritionExplorerModal = () => {
     ));
   };
 
-  // Open a result: prefer the full record from the foods list.
+  // Open a result at its own address: prefer the full record from the list.
   const openFood = (food) => {
     const full = allFoods.find((f) => f.id === food.id) || food;
     addToHistory(full);
-    setFoodItem(full);
-    setTableId(null);
+    navigate(dishPath(full.id), { state: { food: full } });
     window.scrollTo?.(0, 0);
   };
 
-  // 3. Update view if new food selected
-  useEffect(() => {
-    if (location.state?.food) setFoodItem(location.state.food);
-  }, [location.state]);
+  // Back: to the previous page in the app, or to Explore when this dish was
+  // opened directly (a shared link or a bookmark).
+  const goBack = () => {
+    if (location.key === 'default') navigate('/food-search-results');
+    else navigate(-1);
+  };
 
   if (!foodItem) {
     return (
       <div className="min-h-screen bg-ground bg-page-top bg-no-repeat [background-size:100%_360px] text-ink">
         <Header />
         <main className="max-w-3xl mx-auto px-4 sm:px-6 pt-6 pb-16">
-          <div className={CARD}>
-            <h1 className="text-2xl">No dish open</h1>
-            <p className="mt-2 text-ink-2">Open a dish from Explore to see what can go in its place.</p>
-            <Link to="/food-search-results" className="mt-5 h-11 px-5 rounded-full bg-accent text-on-accent text-sm font-medium hover:opacity-90">
-              Explore dishes
-            </Link>
-          </div>
+          {loadStatus === 'loading' && (
+            <div className={CARD} role="status" aria-live="polite">
+              <div className="w-full aspect-[16/9] rounded-2xl bg-sand animate-pulse motion-reduce:animate-none" />
+              <p className="mt-4 text-ink-2">Loading the dish…</p>
+            </div>
+          )}
+          {loadStatus === 'error' && (
+            <ConnectionError message={loadErrorMessage(loadError)} onRetry={() => setLoadAttempt((n) => n + 1)} />
+          )}
+          {loadStatus === 'notFound' && (
+            <div className={CARD}>
+              <h1 className="text-2xl">Dish not found</h1>
+              <p className="mt-2 text-ink-2">There&apos;s no dish at this address. It may have been removed, or the link may be incomplete.</p>
+              <Link to="/food-search-results" className="mt-5 h-11 px-5 rounded-full bg-accent text-on-accent text-sm font-medium hover:opacity-90">
+                Explore dishes
+              </Link>
+            </div>
+          )}
         </main>
       </div>
     );
@@ -325,7 +375,7 @@ const NutritionExplorerModal = () => {
               />
               <button
                 type="button"
-                onClick={() => navigate(-1)}
+                onClick={goBack}
                 aria-label="Back"
                 className="absolute left-4 top-notch w-11 h-11 rounded-full float-panel text-ink"
               >
@@ -406,7 +456,7 @@ const NutritionExplorerModal = () => {
                 <div className="mt-4">
                   <ConnectionError
                     compact
-                    message="Couldn't load alternatives. The server may be waking up."
+                    message={loadErrorMessage(altError)}
                     onRetry={() => setRetryCount((n) => n + 1)}
                   />
                 </div>

@@ -1,5 +1,5 @@
 import React from 'react';
-import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
+import { BrowserRouter as Router, Routes, Route, Navigate, useLocation } from 'react-router-dom';
 
 // Import Pages
 import LandingPage from './pages/landing-page';
@@ -16,11 +16,21 @@ import ErrorBoundary from './components/ErrorBoundary';
 import ScrollToTop from './components/ScrollToTop';
 import BackendWakeUp from './components/BackendWakeUp';
 import { AllergenProfileProvider } from './context/AllergenProfileContext';
+import { DISH_ROUTE, dishPath } from './utils/routes';
 
 // Only routes that need live data wait for the backend. Landing/marketing
 // routes render immediately (CLAUDE.md: public landing pages must not block
 // rendering on health checks).
 const withBackend = (page) => <BackendWakeUp>{page}</BackendWakeUp>;
+
+// The dish page's old address carried the dish only in navigation state.
+// Send it to the dish's own address, or to Explore when there is no dish.
+const LegacyDishRoute = () => {
+  const { state } = useLocation();
+  const id = state?.food?.id;
+  const to = Number.isInteger(id) && id > 0 ? dishPath(id) : '/food-search-results';
+  return <Navigate to={to} replace state={state} />;
+};
 
 const App = () => {
   return (
@@ -40,8 +50,9 @@ const App = () => {
             {/* 3. The Comparison Tool */}
             <Route path="/food-comparison-tool" element={withBackend(<FoodComparisonTool />)} />
 
-            {/* 4. The Nutrition Detail Modal */}
-            <Route path="/nutrition-explorer-modal" element={withBackend(<NutritionExplorerModal />)} />
+            {/* 4. A dish and what can go in its place, at its own address */}
+            <Route path={DISH_ROUTE} element={withBackend(<NutritionExplorerModal />)} />
+            <Route path="/nutrition-explorer-modal" element={<LegacyDishRoute />} />
 
             {/* 5. Saved dishes and recently opened (this browser only) */}
             <Route path="/saved" element={<SavedPage />} />

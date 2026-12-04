@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import Icon from './AppIcon';
-import { API_BASE } from '../utils/api';
+import { Link } from 'react-router-dom';
+import { API_BASE, healthState } from '../utils/api';
 import { APP_NAME } from '../constants/brand';
 
 // Each data route mounts its own BackendWakeUp. Once the backend has answered
@@ -12,6 +13,9 @@ const BackendWakeUp = ({ children }) => {
   const [isReady, setIsReady] = useState(backendConfirmedReady);
   const [isFading, setIsFading] = useState(false);
   const [hasError, setHasError] = useState(false);
+  // The server answered but its database is unreachable: say so at once
+  // instead of a long "waking up" wait. Checking continues in the background.
+  const [databaseOffline, setDatabaseOffline] = useState(false);
   const [retryCount, setRetryCount] = useState(0);
   const retryRef = useRef(0);
   const maxRetries = 15; // ~75 seconds total (5s intervals)
@@ -26,6 +30,7 @@ const BackendWakeUp = ({ children }) => {
     let timeout;
 
     const pingBackend = async () => {
+      let dbOffline = false;
       try {
         const controller = new AbortController();
         const timeoutId = setTimeout(() => controller.abort(), 8000);
@@ -34,8 +39,12 @@ const BackendWakeUp = ({ children }) => {
           signal: controller.signal,
         });
         clearTimeout(timeoutId);
+        const body = await response.json().catch(() => null);
+        const state = healthState(response.status, body);
+        dbOffline = state === 'databaseOffline';
+        if (!cancelled) setDatabaseOffline(dbOffline);
 
-        if (!cancelled && response.ok) {
+        if (!cancelled && state === 'ready') {
           backendConfirmedReady = true;
           const elapsed = Date.now() - startTime.current;
           const remaining = Math.max(0, minDisplayTime - elapsed);
@@ -52,6 +61,13 @@ const BackendWakeUp = ({ children }) => {
         }
       } catch (err) {
         // Network error or timeout — retry
+      }
+
+      if (!cancelled && dbOffline) {
+        // The server is up; only the database is missing. Keep checking at
+        // a gentle pace for as long as the page stays open.
+        timeout = setTimeout(pingBackend, 15000);
+        return;
       }
 
       if (!cancelled) {
@@ -96,7 +112,27 @@ const BackendWakeUp = ({ children }) => {
             <span className="text-[26px] font-semibold tracking-[-0.02em]">{APP_NAME}</span>
           </span>
 
-          {hasError ? (
+          {databaseOffline ? (
+            <>
+              <h2 className="mt-8 text-xl">The dish database is offline</h2>
+              <p className="mt-2 text-ink-2">
+                The server is up, but it can&apos;t reach the dish database right now, so dishes can&apos;t be shown.
+                This page keeps checking and opens on its own when the database is back.
+              </p>
+              <div className="mt-6 flex flex-wrap justify-center gap-3">
+                <button
+                  type="button"
+                  onClick={handleRetry}
+                  className="h-11 px-6 rounded-full bg-accent text-on-accent text-sm font-medium hover:opacity-90"
+                >
+                  Try again
+                </button>
+                <Link to="/" className="h-11 px-6 rounded-full border border-line bg-surface text-ink text-sm font-medium hover:border-line-2">
+                  Go to the home page
+                </Link>
+              </div>
+            </>
+          ) : hasError ? (
             <>
               <h2 className="mt-8 text-xl">The server didn&apos;t answer</h2>
               <p className="mt-2 text-ink-2">
