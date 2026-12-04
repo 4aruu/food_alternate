@@ -101,9 +101,8 @@ test('both themes draw the faint food pattern behind the word', () => {
   const light = html.match(/#splash \{[^}]*background: url\("data:image\/svg\+xml,[^"]*stroke-opacity='(\.\d+)'/);
   const dark = html.match(/\.dark #splash \{[^}]*background-image: url\("data:image\/svg\+xml,[^"]*stroke-opacity='(\.\d+)'/);
   assert.ok(light && dark, 'pattern missing in a theme');
-  // Faint, but visible: light lines on near-black need more strength than
-  // dark lines on off-white to show at all.
-  assert.ok(Number(light[1]) <= 0.08, 'light pattern must stay faint');
+  // Faint, but visible in both themes.
+  assert.ok(Number(light[1]) >= 0.1 && Number(light[1]) <= 0.12, 'light pattern must be faint but visible');
   assert.ok(Number(dark[1]) >= 0.1 && Number(dark[1]) <= 0.14, 'dark pattern must be faint but visible');
 });
 
@@ -116,7 +115,7 @@ test('the landing page uses the same food drawings, a little fainter, on backgro
     ':root': css.match(/:root \{ --food-pattern: url\("(data:image\/svg\+xml,[^"]*)"\); \}/),
     '.dark': css.match(/\.dark \{ --food-pattern: url\("(data:image\/svg\+xml,[^"]*)"\); \}/),
   };
-  for (const [scope, min, max] of [[':root', 0.03, 0.05], ['.dark', 0.08, 0.1]]) {
+  for (const [scope, min, max] of [[':root', 0.07, 0.09], ['.dark', 0.08, 0.1]]) {
     const m = patterns[scope];
     assert.ok(m, `${scope} pattern missing`);
     assert.equal(shapes(m[1]), shapes(splash), `${scope} drawings must match the opening screen`);
