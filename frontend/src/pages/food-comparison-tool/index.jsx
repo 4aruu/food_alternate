@@ -219,8 +219,10 @@ const FoodComparisonTool = () => {
         ) : (
           <div className="rounded-card bg-surface border border-line shadow-card p-3 sm:p-5">
             <div className="overflow-x-auto">
-              {/* Two dishes fit a phone; a third scrolls sideways. */}
-              <table className={`w-full border-collapse ${comparedFoods.length > 2 ? 'min-w-[30rem]' : 'min-w-[19rem]'}`}>
+              {/* Two dishes fit a phone; a third scrolls sideways. Fixed layout
+                  gives every dish column the same width, so photos match in
+                  size however long the dish name is. */}
+              <table className={`w-full table-fixed border-collapse ${comparedFoods.length > 2 ? 'min-w-[30rem]' : 'min-w-[19rem]'}`}>
                 <caption className="sr-only">Nutrition and sustainability of the dishes being compared</caption>
                 <thead>
                   <tr className="align-top">
